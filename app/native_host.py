@@ -111,13 +111,22 @@ def launch() -> bool:
     if not cmd:
         return False
     try:
+        if cmd[0] == "open":
+            # macOS `open` returns at once, with a failure code when there is no such app;
+            # only a real start counts, or the browser would drop its own download for nothing.
+            done = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                  stdin=subprocess.DEVNULL, timeout=15)
+            if done.returncode != 0:
+                log(f"launch failed: {' '.join(cmd)} exited {done.returncode}")
+                return False
+            return True
         kwargs: dict = {}
         if IS_WIN:
             kwargs["creationflags"] = 0x08000000 | 0x00000008  # no window, detached
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          stdin=subprocess.DEVNULL, close_fds=True, **kwargs)
         return True
-    except OSError as exc:
+    except (OSError, subprocess.TimeoutExpired) as exc:
         log(f"launch failed: {exc}")
         return False
 
