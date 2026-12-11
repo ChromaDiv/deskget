@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+- Mac: when DeskGet wasn't installed or couldn't start, the browser helper still reported it as started, so the extension cancelled the browser's own download with nothing to take it. The browser now keeps its download.
+
 ## 2.0.0
 
 Desk Download Manager is now **DeskGet**, rebuilt from the engine up. Your settings, unfinished downloads and the v1 history carry over.
