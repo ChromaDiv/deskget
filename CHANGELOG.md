@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+### Fixed
+- Windows: installing over a copy of DeskGet that was still running (in the tray, or as the browser helper Chrome and Edge keep open) stopped with "DeleteFile failed; code 5. Access is denied." Setup now closes DeskGet and its browser helper first, and so does the uninstaller. Unfinished downloads resume where they were.
+
 ## 2.1.0
 
 ### New

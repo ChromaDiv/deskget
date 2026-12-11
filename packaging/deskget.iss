@@ -1,6 +1,6 @@
 ; DeskGet installer (Inno Setup 6). Installs for the current user: no admin rights needed.
 #ifndef AppVersion
-  #define AppVersion "2.1.0"
+  #define AppVersion "2.1.1"
 #endif
 
 [Setup]
@@ -42,3 +42,29 @@ Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\com.desk.dm"; 
 
 [Run]
 Filename: "{app}\DeskGet.exe"; Description: "Open DeskGet"; Flags: nowait postinstall skipifsilent
+
+[Code]
+{ A running DeskGet keeps its files locked, and the Restart Manager can't close it: DeskGet
+  hides to the tray when asked to close. Stop it, and the browser helper that Chrome or Edge
+  may be holding open, before files are replaced or removed. Progress is saved every two
+  seconds, so unfinished downloads resume from where they were. }
+procedure StopDeskGet();
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im DeskGet.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im deskget-host.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(800);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  StopDeskGet();
+  Result := '';
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  StopDeskGet();
+  Result := True;
+end;
