@@ -1,0 +1,82 @@
+name: Release
+# Push a tag like v2.0.0 to build DeskGet for Windows and macOS (Apple silicon and Intel)
+# and publish a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version (e.g. 2.0.0)", required: true }
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          V="${{ github.event.inputs.version }}"
+          [ -n "$V" ] || V="${GITHUB_REF_NAME#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: packaging\build-windows.ps1 -Version "${{ needs.version.outputs.version }}"
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/DeskGet-*-setup.exe
+            dist/DeskGet-*-portable.zip
+
+  mac:
+    needs: version
+    strategy:
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sh packaging/build-mac.sh "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.runner }}
+          path: dist/DeskGet-*.dmg
+
+  publish:
+    needs: [version, windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Browser extension zip
+        run: cd extensions/chrome && zip -qr "../../dist/DeskGet-browser-extension.zip" .
+      - name: Checksums
+        run: cd dist && sha256sum DeskGet-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          awk -v v="## $V" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md > notes.md
+          cat >> notes.md <<'NOTES'
+
+          **Windows 10 and 11:** download `DeskGet-windows-x64-setup.exe` and run it (no admin rights needed).
+          **Mac:** download the `.dmg` for your Mac (`arm64` for Apple silicon, `x86_64` for Intel), drag DeskGet to Applications, then right-click it and choose Open the first time.
+          **Browser:** in DeskGet open Settings › Browser and follow the three steps.
+          NOTES
+          gh release create "v$V" dist/DeskGet-* dist/SHA256SUMS.txt \
+            --repo "${{ github.repository }}" --title "DeskGet $V" --notes-file notes.md --target "${{ github.sha }}"

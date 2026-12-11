@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>DeskGet</title>
+<link rel="icon" href="icon-64.png">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v8.3A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2.6-1.5L14 2.6h-4l-.5 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3 1 2-3.4z"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 17.5a8.5 8.5 0 1 1 15 0"/><path d="m12 13.5 4-5"/><circle cx="12" cy="13.5" r="1.2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.5M4.5 12h.5M4.5 17.5h.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 11h10M4 16h7M17 14v6M14 17h6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M6.5 10.5 12 16l5.5-5.5M5 20h14"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.2 2.6 2.6 5-5.3"/></symbol>
+    <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none" opacity=".35"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16v.4"/></symbol>
+    <symbol id="i-grab" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 8.5h17M12 11.5v5M9.5 14.2 12 16.7l2.5-2.5"/></symbol>
+    <symbol id="i-batch" viewBox="0 0 24 24"><path d="M5 7h3M5 12h3M5 17h3M11 7h8M11 12h8M11 17h8"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V4M8 11l4 4 4-4M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v11M8 8l4-4 4 4M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8M7 6.5a7.5 7.5 0 1 0 10 0"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="m10.5 12.5 8-8M16 7l2.5 2.5M14 9l2 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></symbol>
+    <!-- file kinds: one outline, one mark each -->
+    <symbol id="k-Video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/></symbol>
+    <symbol id="k-Music" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></symbol>
+    <symbol id="k-Documents" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></symbol>
+    <symbol id="k-Programs" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 8.5h17M7.5 13l2.5 2-2.5 2M12.5 17h4"/></symbol>
+    <symbol id="k-Compressed" viewBox="0 0 24 24"><path d="M6 3.5h12v17H6z"/><path d="M11 3.5h2M11 6.5h2M11 9.5h2M10.5 12.5h3v3h-3z"/></symbol>
+    <symbol id="k-Images" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17.5 5-4.5 4 3.5 3-2.5 4 3.5"/></symbol>
+    <symbol id="k-Other" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="bar">
+    <div class="brand">
+      <img class="brand__mark" src="icon-64.png" alt="" width="24" height="24">
+      <span class="brand__name">DeskGet</span>
+    </div>
+    <button class="btn btn--primary" id="btn-add" title="Add a link (Ctrl+N)"><svg class="ic"><use href="#i-plus"/></svg>Add link</button>
+    <label class="search">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="search" type="search" placeholder="Search downloads" autocomplete="off" spellcheck="false">
+      <kbd>Ctrl F</kbd>
+    </label>
+    <div class="bar__group">
+      <button class="btn btn--ghost" id="btn-resume-all" title="Resume every stopped download"><svg class="ic"><use href="#i-play"/></svg>Resume all</button>
+      <button class="btn btn--ghost" id="btn-pause-all" title="Pause every download and stop the queues"><svg class="ic"><use href="#i-pause"/></svg>Pause all</button>
+    </div>
+    <button class="limiter" id="btn-limiter" role="switch" aria-checked="false" title="Speed limiter">
+      <svg class="ic"><use href="#i-gauge"/></svg>
+      <span class="limiter__label">Limit</span>
+      <span class="limiter__value" id="limiter-value">2 MB/s</span>
+      <span class="switch" aria-hidden="true"><span></span></span>
+    </button>
+    <button class="btn btn--icon" id="btn-menu" aria-haspopup="menu" title="More"><svg class="ic"><use href="#i-more"/></svg></button>
+  </header>
+
+  <nav class="rail" aria-label="Filters">
+    <div class="rail__group">
+      <h2 class="rail__title">Downloads</h2>
+      <button class="rail__item is-on" data-filter="all"><svg class="ic"><use href="#i-list"/></svg><span>All</span><b data-count="all"></b></button>
+      <button class="rail__item" data-filter="active"><svg class="ic"><use href="#i-down"/></svg><span>Downloading</span><b data-count="active"></b></button>
+      <button class="rail__item" data-filter="unfinished"><svg class="ic"><use href="#i-half"/></svg><span>Unfinished</span><b data-count="unfinished"></b></button>
+      <button class="rail__item" data-filter="completed"><svg class="ic"><use href="#i-done"/></svg><span>Finished</span><b data-count="completed"></b></button>
+      <button class="rail__item" data-filter="failed"><svg class="ic"><use href="#i-stop"/></svg><span>Stopped</span><b data-count="failed"></b></button>
+    </div>
+    <div class="rail__group">
+      <h2 class="rail__title">Categories</h2>
+      <div id="rail-cats"></div>
+    </div>
+    <div class="rail__group">
+      <h2 class="rail__title">Queues <button class="rail__add" id="btn-new-queue" title="New queue"><svg class="ic"><use href="#i-plus"/></svg></button></h2>
+      <div id="rail-queues"></div>
+    </div>
+  </nav>
+
+  <main class="list" id="list" tabindex="-1" aria-label="Downloads">
+    <div class="list__head" role="row">
+      <button class="col col--name" data-sort="name" role="columnheader">Name</button>
+      <button class="col col--strip" data-sort="progress" role="columnheader">Progress</button>
+      <button class="col col--size" data-sort="size" role="columnheader">Size</button>
+      <button class="col col--speed" data-sort="speed" role="columnheader">Speed</button>
+      <button class="col col--eta" data-sort="eta" role="columnheader">Time left</button>
+      <button class="col col--added" data-sort="added" role="columnheader">Added</button>
+    </div>
+    <div class="list__body" id="rows" role="grid" aria-multiselectable="true"></div>
+    <div class="empty" id="empty" hidden></div>
+  </main>
+
+  <aside class="label" id="label" aria-label="Selected download"></aside>
+
+  <footer class="foot">
+    <div class="foot__speed">
+      <canvas id="graph" width="320" height="56" aria-hidden="true"></canvas>
+      <div class="foot__now"><b id="total-speed">0 B/s</b><span id="total-active">Nothing downloading</span></div>
+    </div>
+    <div class="foot__disk" id="disk"></div>
+    <label class="foot__after">
+      <svg class="ic"><use href="#i-power"/></svg>
+      <span>When all finish</span>
+      <select id="after-all">
+        <option value="nothing">Do nothing</option>
+        <option value="quit">Quit DeskGet</option>
+        <option value="sleep">Sleep</option>
+        <option value="shutdown">Shut down</option>
+      </select>
+    </label>
+    <span class="foot__ver" id="version"></span>
+  </footer>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="drop" id="drop" hidden><div class="drop__card"><svg class="ic"><use href="#i-down"/></svg><b>Drop to download</b><span>Links, or a text file of links</span></div></div>
+
+<!-- Add a link -->
+<dialog class="dlg dlg--add" id="dlg-add">
+  <form method="dialog" class="dlg__form" id="add-form" novalidate>
+    <header class="dlg__head"><h2>Add a download</h2><button class="btn btn--icon" value="cancel" formnovalidate aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="dlg__body">
+      <label class="field field--url">
+        <span class="field__label">Link</span>
+        <textarea id="add-url" autofocus rows="1" placeholder="https://… (paste several links, one per line)" spellcheck="false" autocomplete="off"></textarea>
+      </label>
+      <p class="add__source" id="add-source" hidden></p>
+      <div class="probe" id="probe" aria-live="polite"></div>
+      <details class="more" id="add-more">
+        <summary>Connections, speed limit, checksum, login</summary>
+        <div class="more__grid">
+          <label class="field"><span class="field__label">Connections <output id="add-conn-out">16</output></span><input type="range" id="add-conn" min="1" max="32" value="16"></label>
+          <label class="field"><span class="field__label">Speed limit</span><span class="unit"><input type="number" id="add-limit" min="0" step="100" placeholder="No limit"><i>KB/s</i></span></label>
+          <label class="field field--wide"><span class="field__label">Checksum</span><input type="text" id="add-checksum" placeholder="sha256:… or md5:… (checked when the download ends)" spellcheck="false"></label>
+          <label class="field"><span class="field__label">User name</span><input type="text" id="add-user" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span class="field__label">Password</span><input type="password" id="add-pass" autocomplete="off"></label>
+        </div>
+      </details>
+    </div>
+    <footer class="dlg__foot">
+      <label class="queue-pick"><span>Queue</span><select id="add-queue"></select></label>
+      <span class="spacer"></span>
+      <button class="btn btn--quiet" type="button" id="add-later">Download later</button>
+      <button class="btn btn--primary" type="submit" id="add-start" value="start"><svg class="ic"><use href="#i-down"/></svg>Start download</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Grab files from a page -->
+<dialog class="dlg dlg--wide" id="dlg-grab">
+  <form method="dialog" class="dlg__form" id="grab-form" novalidate>
+    <header class="dlg__head"><h2>Grab files from a page</h2><button class="btn btn--icon" value="cancel" formnovalidate aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="dlg__body">
+      <div class="row-input">
+        <input type="url" id="grab-url" autofocus placeholder="Page address, https://…" spellcheck="false">
+        <select id="grab-depth" title="How far to follow links">
+          <option value="0">This page</option>
+          <option value="1">And its pages</option>
+          <option value="2">Two levels deep</option>
+        </select>
+        <button class="btn btn--primary" type="button" id="grab-go"><svg class="ic"><use href="#i-search"/></svg>Find files</button>
+      </div>
+      <div class="chips" id="grab-chips"></div>
+      <div class="grab" id="grab-list"></div>
+    </div>
+    <footer class="dlg__foot">
+      <span class="dlg__note" id="grab-sum"></span>
+      <span class="spacer"></span>
+      <button class="btn btn--quiet" type="button" id="grab-later" disabled>Download later</button>
+      <button class="btn btn--primary" type="button" id="grab-add" disabled><svg class="ic"><use href="#i-down"/></svg>Download selected</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Batch links -->
+<dialog class="dlg dlg--wide" id="dlg-batch">
+  <form method="dialog" class="dlg__form" novalidate>
+    <header class="dlg__head"><h2>Batch links</h2><button class="btn btn--icon" value="cancel" formnovalidate aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="dlg__body">
+      <label class="field">
+        <span class="field__label">Pattern, or a list of links</span>
+        <textarea id="batch-pattern" autofocus rows="4" spellcheck="false" placeholder="https://example.com/photos/img[001-120].jpg"></textarea>
+      </label>
+      <p class="hint">[1-50] counts, [001-050] keeps the zeros, [a-z] runs letters, [0-100:5] counts in fives. Several ranges combine.</p>
+      <div class="batch" id="batch-preview"></div>
+    </div>
+    <footer class="dlg__foot">
+      <span class="dlg__note" id="batch-sum"></span>
+      <span class="spacer"></span>
+      <button class="btn btn--quiet" type="button" id="batch-later" disabled>Download later</button>
+      <button class="btn btn--primary" type="button" id="batch-add" disabled><svg class="ic"><use href="#i-down"/></svg>Download all</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Remove -->
+<dialog class="dlg dlg--small" id="dlg-delete">
+  <form method="dialog" class="dlg__form">
+    <header class="dlg__head"><h2 id="del-title">Remove download</h2></header>
+    <div class="dlg__body"><p id="del-text"></p></div>
+    <footer class="dlg__foot">
+      <button class="btn btn--quiet" value="cancel">Keep</button>
+      <span class="spacer"></span>
+      <button class="btn btn--danger-quiet" value="file" id="del-file">Delete file too</button>
+      <button class="btn btn--primary" value="list" id="del-list" autofocus>Remove from list</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Refresh link -->
+<dialog class="dlg dlg--small" id="dlg-refresh">
+  <form method="dialog" class="dlg__form">
+    <header class="dlg__head"><h2>Refresh the link</h2></header>
+    <div class="dlg__body">
+      <p>Paste a fresh link to the same file. Everything already downloaded is kept; only the missing part is fetched.</p>
+      <label class="field"><span class="field__label">New link</span><input type="url" id="refresh-url" autofocus spellcheck="false"></label>
+    </div>
+    <footer class="dlg__foot"><button class="btn btn--quiet" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn--primary" value="ok">Use this link</button></footer>
+  </form>
+</dialog>
+
+<!-- Queue editor -->
+<dialog class="dlg" id="dlg-queue">
+  <form method="dialog" class="dlg__form">
+    <header class="dlg__head"><h2 id="q-title">Queue</h2><button class="btn btn--icon" value="cancel" formnovalidate aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="dlg__body q-body">
+      <label class="field"><span class="field__label">Name</span><input type="text" id="q-name" autofocus maxlength="40"></label>
+      <label class="field"><span class="field__label">Downloads at once <output id="q-max-out">2</output></span><input type="range" id="q-max" min="1" max="8" value="2"></label>
+      <label class="check"><input type="checkbox" id="q-sched"><span>Start on a schedule</span></label>
+      <fieldset class="sched" id="q-sched-box">
+        <div class="sched__times">
+          <label class="field"><span class="field__label">Start at</span><input type="time" id="q-start" value="02:00"></label>
+          <label class="field"><span class="field__label">Stop at <i>(optional)</i></span><input type="time" id="q-stop"></label>
+        </div>
+        <div class="days" id="q-days"></div>
+      </fieldset>
+      <label class="field"><span class="field__label">When the queue is done</span>
+        <select id="q-done"><option value="nothing">Do nothing</option><option value="quit">Quit DeskGet</option><option value="sleep">Sleep</option><option value="shutdown">Shut down</option></select>
+      </label>
+    </div>
+    <footer class="dlg__foot">
+      <button class="btn btn--danger-quiet" type="button" id="q-delete">Delete queue</button>
+      <span class="spacer"></span>
+      <button class="btn btn--quiet" value="cancel">Cancel</button>
+      <button class="btn btn--primary" value="save">Save queue</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- Settings -->
+<dialog class="dlg dlg--settings" id="dlg-settings">
+  <div class="settings">
+    <nav class="settings__nav" id="settings-nav">
+      <h2>Settings</h2>
+      <button data-pane="general" class="is-on">General</button>
+      <button data-pane="saving">Saving files</button>
+      <button data-pane="connection">Connection</button>
+      <button data-pane="browser">Browser</button>
+      <button data-pane="video">Video</button>
+      <button data-pane="about">About</button>
+    </nav>
+    <div class="settings__panes" id="settings-panes"></div>
+    <button class="btn btn--icon settings__close" id="settings-close" aria-label="Close settings"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,1041 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T19:34:12.903777+00:00",
+  "title": "Design System: DeskGet",
+  "extensions": {
+    "colorMeta": {
+      "dispatch-ground": {
+        "role": "neutral",
+        "displayName": "Dispatch Ground",
+        "canonical": "#0e0f10",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#414243",
+          "#606162",
+          "#818284",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "dispatch-rail": {
+        "role": "neutral",
+        "displayName": "Dispatch Rail",
+        "canonical": "#121416",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#242527",
+          "#404244",
+          "#5f6164",
+          "#808385",
+          "#a3a5a7",
+          "#c7c9cb",
+          "#edeff0"
+        ]
+      },
+      "dispatch-surface": {
+        "role": "neutral",
+        "displayName": "Dispatch Surface",
+        "canonical": "#15171a",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a8",
+          "#c7c9cc",
+          "#edeef1"
+        ]
+      },
+      "dispatch-raised": {
+        "role": "neutral",
+        "displayName": "Raised Desk",
+        "canonical": "#1c1f22",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232527",
+          "#404245",
+          "#5e6265",
+          "#7f8386",
+          "#a2a5a8",
+          "#c7c9cc",
+          "#edeff1"
+        ]
+      },
+      "dispatch-hover": {
+        "role": "neutral",
+        "displayName": "Desk Hover",
+        "canonical": "#1a1c1f",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a8",
+          "#c7c9cc",
+          "#edeef1"
+        ]
+      },
+      "dispatch-selected": {
+        "role": "neutral",
+        "displayName": "Neutral Selection",
+        "canonical": "#202326",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232527",
+          "#404245",
+          "#5e6265",
+          "#7f8386",
+          "#a2a5a8",
+          "#c7c9cc",
+          "#edeff1"
+        ]
+      },
+      "dispatch-line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(236, 235, 230, .07)"
+      },
+      "dispatch-line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "rgba(236, 235, 230, .13)"
+      },
+      "dispatch-ink": {
+        "role": "neutral",
+        "displayName": "Warm Ink",
+        "canonical": "#ecebe6",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#262523",
+          "#43423f",
+          "#62615d",
+          "#83827e",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeec"
+        ]
+      },
+      "dispatch-ink-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#a6a59f",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615c",
+          "#83827d",
+          "#a6a5a0",
+          "#cac9c5",
+          "#efeeeb"
+        ]
+      },
+      "dispatch-ink-3": {
+        "role": "neutral",
+        "displayName": "Label Ink",
+        "canonical": "#85847e",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615c",
+          "#83827d",
+          "#a6a5a0",
+          "#cac9c5",
+          "#efeeeb"
+        ]
+      },
+      "live-lime": {
+        "role": "primary",
+        "displayName": "Live Lime",
+        "canonical": "#dafa9c",
+        "tonalRamp": [
+          "#060e00",
+          "#1d2b00",
+          "#374a00",
+          "#546b11",
+          "#748e3a",
+          "#98b06b",
+          "#bed29a",
+          "#e6f6ca"
+        ]
+      },
+      "live-ink": {
+        "role": "primary",
+        "displayName": "Lime Ink",
+        "canonical": "#10180a",
+        "tonalRamp": [
+          "#090c07",
+          "#22271e",
+          "#3d4538",
+          "#5b6555",
+          "#7c8676",
+          "#a0a89a",
+          "#c5ccc0",
+          "#ebf1e7"
+        ]
+      },
+      "live-soft": {
+        "role": "primary",
+        "displayName": "Lime Wash",
+        "canonical": "rgba(218, 250, 156, .12)"
+      },
+      "retry-amber": {
+        "role": "secondary",
+        "displayName": "Retry Amber",
+        "canonical": "#f0b54c",
+        "tonalRamp": [
+          "#190500",
+          "#3b1d00",
+          "#603800",
+          "#875600",
+          "#ab7700",
+          "#c99d51",
+          "#e8c387",
+          "#ffeabc"
+        ]
+      },
+      "retry-amber-soft": {
+        "role": "secondary",
+        "displayName": "Amber Wash",
+        "canonical": "rgba(240, 181, 76, .13)"
+      },
+      "stopped-red": {
+        "role": "tertiary",
+        "displayName": "Stopped Red",
+        "canonical": "#f07a68",
+        "tonalRamp": [
+          "#220000",
+          "#490904",
+          "#732218",
+          "#a13b2e",
+          "#c75e4e",
+          "#e58879",
+          "#ffb2a5",
+          "#ffddd2"
+        ]
+      },
+      "stopped-red-soft": {
+        "role": "tertiary",
+        "displayName": "Red Wash",
+        "canonical": "rgba(240, 122, 104, .12)"
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "Empty Track",
+        "canonical": "#2a2d30",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232527",
+          "#404245",
+          "#5e6265",
+          "#7f8386",
+          "#a2a5a8",
+          "#c7c9cc",
+          "#edeff1"
+        ]
+      },
+      "fill-done": {
+        "role": "neutral",
+        "displayName": "Done Fill",
+        "canonical": "#6e6d68",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615d",
+          "#83827e",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeec"
+        ]
+      },
+      "fill-paused": {
+        "role": "neutral",
+        "displayName": "Paused Fill",
+        "canonical": "#8f8e88",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615c",
+          "#83827d",
+          "#a6a5a0",
+          "#cac9c5",
+          "#efeeeb"
+        ]
+      },
+      "thermal-paper": {
+        "role": "neutral",
+        "displayName": "Thermal Paper",
+        "canonical": "#efede5",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#43423d",
+          "#63615b",
+          "#84827c",
+          "#a6a59f",
+          "#cac9c4",
+          "#efeeea"
+        ]
+      },
+      "thermal-paper-2": {
+        "role": "neutral",
+        "displayName": "Paper Hatch",
+        "canonical": "#e3e0d6",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262520",
+          "#44423c",
+          "#646159",
+          "#85827a",
+          "#a7a59e",
+          "#cbc9c3",
+          "#f0eee9"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#151514",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#a5a5a4",
+          "#c9c9c8",
+          "#eeeeee"
+        ]
+      },
+      "paper-ink-2": {
+        "role": "neutral",
+        "displayName": "Paper Secondary Ink",
+        "canonical": "#55534d",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423d",
+          "#63615b",
+          "#84827c",
+          "#a7a5a0",
+          "#cac9c5",
+          "#efeeeb"
+        ]
+      },
+      "paper-line": {
+        "role": "neutral",
+        "displayName": "Perforation Line",
+        "canonical": "rgba(21, 21, 20, .16)"
+      },
+      "paper-live-edge": {
+        "role": "primary",
+        "displayName": "Paper Live Edge",
+        "canonical": "#9bd225",
+        "tonalRamp": [
+          "#021000",
+          "#142d00",
+          "#2c4e00",
+          "#457100",
+          "#659400",
+          "#8bb641",
+          "#b4d87d",
+          "#ddfbb5"
+        ]
+      },
+      "paper-error-fill": {
+        "role": "tertiary",
+        "displayName": "Paper Error Fill",
+        "canonical": "#b93a28",
+        "tonalRamp": [
+          "#240000",
+          "#4c0200",
+          "#781b0e",
+          "#a73323",
+          "#ce5845",
+          "#eb8472",
+          "#ffaf9f",
+          "#ffdbcd"
+        ]
+      },
+      "paper-paused-fill": {
+        "role": "neutral",
+        "displayName": "Paper Paused Fill",
+        "canonical": "#6a6862",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#63615c",
+          "#84827c",
+          "#a7a5a0",
+          "#cac9c5",
+          "#efeeeb"
+        ]
+      },
+      "paper-error-ground": {
+        "role": "tertiary",
+        "displayName": "Paper Error Ground",
+        "canonical": "#f7ddd7",
+        "tonalRamp": [
+          "#110907",
+          "#2e221f",
+          "#4e3e3a",
+          "#705c57",
+          "#927d78",
+          "#b3a09c",
+          "#d5c5c1",
+          "#f8ebe8"
+        ]
+      },
+      "paper-error-ink": {
+        "role": "tertiary",
+        "displayName": "Paper Error Ink",
+        "canonical": "#7a2214",
+        "tonalRamp": [
+          "#1f0000",
+          "#441209",
+          "#6c2a1f",
+          "#984435",
+          "#bd6656",
+          "#db8e7f",
+          "#f8b7a9",
+          "#ffe0d5"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Dialog Scrim",
+        "canonical": "rgba(6, 7, 8, .62)"
+      },
+      "light-ground": {
+        "role": "neutral",
+        "displayName": "Light Ground",
+        "canonical": "#eceeed",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242525",
+          "#414242",
+          "#606261",
+          "#818382",
+          "#a4a5a5",
+          "#c8c9c9",
+          "#eeefee"
+        ],
+        "theme": "light"
+      },
+      "light-rail": {
+        "role": "neutral",
+        "displayName": "Light Rail",
+        "canonical": "#e3e6e5",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#242525",
+          "#414242",
+          "#5f6261",
+          "#808382",
+          "#a3a5a5",
+          "#c8c9c9",
+          "#edefee"
+        ],
+        "theme": "light"
+      },
+      "light-surface": {
+        "role": "neutral",
+        "displayName": "Light Surface",
+        "canonical": "#fbfaf6",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#43423f",
+          "#62615e",
+          "#83827f",
+          "#a6a5a2",
+          "#cac9c7",
+          "#efeeec"
+        ],
+        "theme": "light"
+      },
+      "light-raised": {
+        "role": "neutral",
+        "displayName": "Light Raised",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "theme": "light"
+      },
+      "light-hover": {
+        "role": "neutral",
+        "displayName": "Light Hover",
+        "canonical": "#ecebe4",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615c",
+          "#83827d",
+          "#a6a5a0",
+          "#cac9c5",
+          "#efeeeb"
+        ],
+        "theme": "light"
+      },
+      "light-selected": {
+        "role": "neutral",
+        "displayName": "Light Selected",
+        "canonical": "#e2e4e1",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242524",
+          "#414240",
+          "#60625f",
+          "#818380",
+          "#a4a5a3",
+          "#c8c9c8",
+          "#eeefed"
+        ],
+        "theme": "light"
+      },
+      "light-line": {
+        "role": "neutral",
+        "displayName": "Light Line",
+        "canonical": "rgba(21, 21, 20, .08)",
+        "theme": "light"
+      },
+      "light-line-strong": {
+        "role": "neutral",
+        "displayName": "Light Line Strong",
+        "canonical": "rgba(21, 21, 20, .15)",
+        "theme": "light"
+      },
+      "light-ink": {
+        "role": "neutral",
+        "displayName": "Light Ink",
+        "canonical": "#161615",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#a5a5a4",
+          "#c9c9c8",
+          "#eeeeee"
+        ],
+        "theme": "light"
+      },
+      "light-ink-2": {
+        "role": "neutral",
+        "displayName": "Light Ink 2",
+        "canonical": "#54534e",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615c",
+          "#83827d",
+          "#a6a5a1",
+          "#cac9c5",
+          "#efeeeb"
+        ],
+        "theme": "light"
+      },
+      "light-ink-3": {
+        "role": "neutral",
+        "displayName": "Light Ink 3",
+        "canonical": "#6a6964",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#43423e",
+          "#62615d",
+          "#83827e",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeec"
+        ],
+        "theme": "light"
+      },
+      "light-live-lime": {
+        "role": "primary",
+        "displayName": "Light Live Lime",
+        "canonical": "#c7ef73",
+        "tonalRamp": [
+          "#050f00",
+          "#1b2c00",
+          "#344b00",
+          "#506e00",
+          "#709011",
+          "#94b257",
+          "#bbd58c",
+          "#e3f8bf"
+        ],
+        "theme": "light"
+      },
+      "light-live-ink": {
+        "role": "primary",
+        "displayName": "Light Live Ink",
+        "canonical": "#121c05",
+        "tonalRamp": [
+          "#080d04",
+          "#212819",
+          "#3c4632",
+          "#5a664d",
+          "#7b876e",
+          "#9eaa93",
+          "#c4cdba",
+          "#eaf2e2"
+        ],
+        "theme": "light"
+      },
+      "light-live-text": {
+        "role": "primary",
+        "displayName": "Deep Olive (lime as text, light)",
+        "canonical": "#3f6a00",
+        "tonalRamp": [
+          "#021000",
+          "#152c00",
+          "#2d4c03",
+          "#476f19",
+          "#67913f",
+          "#8db36e",
+          "#b5d59c",
+          "#dff8cc"
+        ],
+        "theme": "light"
+      },
+      "light-live-fill": {
+        "role": "primary",
+        "displayName": "Light Live Band Fill",
+        "canonical": "#6f9e12",
+        "tonalRamp": [
+          "#031000",
+          "#152d00",
+          "#2d4d00",
+          "#477000",
+          "#679217",
+          "#8db459",
+          "#b5d68d",
+          "#dffac0"
+        ],
+        "theme": "light"
+      },
+      "light-retry-amber": {
+        "role": "secondary",
+        "displayName": "Light Retry Amber",
+        "canonical": "#a66a00",
+        "tonalRamp": [
+          "#1a0500",
+          "#3c1c00",
+          "#613700",
+          "#895300",
+          "#ad7526",
+          "#cc9b5f",
+          "#eac191",
+          "#ffe8c3"
+        ],
+        "theme": "light"
+      },
+      "light-stopped-red": {
+        "role": "tertiary",
+        "displayName": "Light Stopped Red",
+        "canonical": "#b93a28",
+        "tonalRamp": [
+          "#240000",
+          "#4c0200",
+          "#781b0e",
+          "#a73323",
+          "#ce5845",
+          "#eb8472",
+          "#ffaf9f",
+          "#ffdbcd"
+        ],
+        "theme": "light"
+      },
+      "light-track": {
+        "role": "neutral",
+        "displayName": "Light Track",
+        "canonical": "#e1dfd7",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#43423d",
+          "#63615b",
+          "#84827c",
+          "#a6a59f",
+          "#cac9c4",
+          "#efeeea"
+        ],
+        "theme": "light"
+      },
+      "light-fill-done": {
+        "role": "neutral",
+        "displayName": "Light Fill Done",
+        "canonical": "#a3a198",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262521",
+          "#43423c",
+          "#63615a",
+          "#84827a",
+          "#a7a59e",
+          "#cac9c3",
+          "#f0eeea"
+        ],
+        "theme": "light"
+      },
+      "light-fill-paused": {
+        "role": "neutral",
+        "displayName": "Light Fill Paused",
+        "canonical": "#7c7a72",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262521",
+          "#43423c",
+          "#63615a",
+          "#84827b",
+          "#a7a59e",
+          "#cac9c4",
+          "#f0eeea"
+        ],
+        "theme": "light"
+      },
+      "light-thermal-paper": {
+        "role": "neutral",
+        "displayName": "Light Thermal Paper",
+        "canonical": "#f4f1e7",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262520",
+          "#44423c",
+          "#646159",
+          "#85827a",
+          "#a7a59e",
+          "#cbc9c3",
+          "#f0eee9"
+        ],
+        "theme": "light"
+      },
+      "light-thermal-paper-2": {
+        "role": "neutral",
+        "displayName": "Light Thermal Paper 2",
+        "canonical": "#e6e1d2",
+        "tonalRamp": [
+          "#0d0b07",
+          "#27251e",
+          "#454238",
+          "#656155",
+          "#868276",
+          "#a9a59a",
+          "#ccc9c0",
+          "#f1eee7"
+        ],
+        "theme": "light"
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Label Title",
+        "purpose": "File name on the paper label; empty-state and settings-pane headings at 750."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Dialog titles, settings nav title, brand name (at 800)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base text for the whole window."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Buttons, row file names, rail items, toggle titles."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Row sub-lines, hints, field labels, facts, small buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sentence-case column heads, rail group titles, section titles, figure captions, tags."
+      },
+      "figure-large": {
+        "displayName": "Large Figure",
+        "purpose": "Paper label figures and the footer speed readout."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "List cells: size, speed, time left, added; field outputs."
+      },
+      "figure-small": {
+        "displayName": "Small Figure",
+        "purpose": "Strip meta, counts, timestamps, units, connection rows, tracking code, kbd."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 18px 50px -12px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.35)",
+        "purpose": "Dialogs, menus, toasts, row action pill, drop card; always with inset 0 0 0 1px strong hairline."
+      },
+      {
+        "name": "float-light",
+        "value": "0 18px 50px -14px rgba(40,38,30,.28), 0 2px 8px rgba(40,38,30,.1)",
+        "purpose": "Light-theme float."
+      },
+      {
+        "name": "paper",
+        "value": "0 1px 0 rgba(255,255,255,.5) inset, 0 12px 30px -16px rgba(0,0,0,.6)",
+        "purpose": "The paper label lying on the dark desk."
+      },
+      {
+        "name": "paper-light",
+        "value": "inset 0 0 0 1px rgba(21,21,20,.14), 0 10px 24px -18px rgba(40,38,30,.35)",
+        "purpose": "Paper label in light theme."
+      },
+      {
+        "name": "inset-hairline",
+        "value": "inset 0 0 0 1px rgba(236,235,230,.07)",
+        "purpose": "Contained cards, kind tiles, active nav items; the flat alternative to a shadow."
+      },
+      {
+        "name": "live-halo",
+        "value": "0 0 0 4px rgba(218,250,156,.12)",
+        "purpose": "Current route stop; 3px on the running-queue dot."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px rgba(218,250,156,.12)",
+        "purpose": "Focused inputs."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "All state transitions, dialog/menu/toast entry, toggle knobs, FLIP reorder."
+      },
+      {
+        "name": "fast",
+        "value": "150ms",
+        "purpose": "Hover, colour and border changes; menu entry; toast exit."
+      },
+      {
+        "name": "mid",
+        "value": "220ms",
+        "purpose": "Dialog and toast entry, toggle and switch knob travel."
+      },
+      {
+        "name": "band-fill",
+        "value": "300ms linear",
+        "purpose": "Strip band and connection bar width updates."
+      },
+      {
+        "name": "row-rerank",
+        "value": "260ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "FLIP glide when rows reorder; skipped for reduced motion or 400+ rows."
+      },
+      {
+        "name": "press",
+        "value": "90ms translateY(1px)",
+        "purpose": "Button press."
+      },
+      {
+        "name": "flow",
+        "value": "1.4s infinite",
+        "purpose": "Unknown-size strip travelling segment; replaced by a static half-opacity fill under reduced motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms durations, single iteration",
+        "purpose": "prefers-reduced-motion: reduce removes movement."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "list-compact",
+        "value": "container 820px",
+        "purpose": "List drops the Added column."
+      },
+      {
+        "name": "list-narrow",
+        "value": "container 640px",
+        "purpose": "List drops size and time left."
+      },
+      {
+        "name": "window-medium",
+        "value": "1180px",
+        "purpose": "Rail 196px, label 330px, limiter word hidden."
+      },
+      {
+        "name": "window-docked",
+        "value": "1060px",
+        "purpose": "56px icon rail, 300px docked label shown only with a selection, icon-only Pause/Resume all, tracking code and disk meter hidden."
+      },
+      {
+        "name": "window-min",
+        "value": "940x600",
+        "purpose": "Native window minimum."
+      }
+    ],
+    "layout": {
+      "shell": "bar 56px / rail 220px | list fluid | label 368px / foot 60px",
+      "rowHeight": "54px",
+      "controlHeight": "34px",
+      "dialogWidths": {
+        "small": "460px",
+        "default": "600px",
+        "wide": "860px",
+        "settings": "920x640"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one pressable lime action per context: Add link, Resume, Open file.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Add link</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:8px;border:1px solid transparent;font:650 13px/1 Manrope,\"Segoe UI\",system-ui,sans-serif;cursor:pointer;transition:background 150ms,border-color 150ms,color 150ms,transform 90ms;background:#dafa9c;color:#10180a;} .ds-btn-primary:hover{background:color-mix(in oklab,#dafa9c 88%,white);} .ds-btn-primary:active{transform:translateY(1px);} .ds-btn-primary:focus-visible{outline:2px solid #dafa9c;outline-offset:2px;}"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default raised action with a verb and an object.",
+      "html": "<button class=\"ds-btn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>Show in folder</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:8px;border:1px solid transparent;font:650 13px/1 Manrope,\"Segoe UI\",system-ui,sans-serif;cursor:pointer;transition:background 150ms,border-color 150ms,color 150ms,transform 90ms;background:#1c1f22;color:#ecebe6;} .ds-btn:hover{background:#1a1c1f;border-color:rgba(236,235,230,.13);} .ds-btn:active{transform:translateY(1px);} .ds-btn:focus-visible{outline:2px solid #dafa9c;outline-offset:2px;}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Toolbar actions such as Pause all and Resume all.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"><path d=\"M9 6v12M15 6v12\"/></svg>Pause all</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:8px;border:1px solid transparent;font:650 13px/1 Manrope,\"Segoe UI\",system-ui,sans-serif;cursor:pointer;transition:background 150ms,border-color 150ms,color 150ms,transform 90ms;background:none;color:#a6a59f;} .ds-btn-ghost:hover{background:#1a1c1f;color:#ecebe6;} .ds-btn-ghost:focus-visible{outline:2px solid #dafa9c;outline-offset:2px;}"
+    },
+    {
+      "name": "Danger Quiet Button",
+      "kind": "button",
+      "refersTo": "button-danger-quiet",
+      "description": "Destructive action kept quiet: Remove from list.",
+      "html": "<button class=\"ds-btn-danger\">Remove from list…</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:8px;border:1px solid transparent;font:650 13px/1 Manrope,\"Segoe UI\",system-ui,sans-serif;cursor:pointer;transition:background 150ms,border-color 150ms,color 150ms,transform 90ms;background:none;color:#f07a68;border-color:color-mix(in oklab,#f07a68 40%,transparent);} .ds-btn-danger:hover{background:rgba(240,122,104,.12);border-color:#f07a68;} .ds-btn-danger:focus-visible{outline:2px solid #dafa9c;outline-offset:2px;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "34px field on surface with a lime-wash focus halo.",
+      "html": "<label class=\"ds-field\"><span>Save to folder</span><input class=\"ds-input\" type=\"text\" placeholder=\"Downloads\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font:650 12px Manrope,system-ui,sans-serif;color:#a6a59f;} .ds-input{height:34px;padding:0 10px;border-radius:8px;background:#15171a;color:#ecebe6;border:1px solid rgba(236,235,230,.13);outline:none;font:500 13px Manrope,system-ui,sans-serif;transition:border-color 150ms,box-shadow 150ms;} .ds-input::placeholder{color:#85847e;} .ds-input:hover{border-color:#85847e;} .ds-input:focus{border-color:#85847e;box-shadow:0 0 0 3px rgba(218,250,156,.12);}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "rail-item",
+      "description": "Left rail filters with mono counts; active item raised with a lime icon.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-rail-title\">Downloads</div><button class=\"ds-rail-item is-on\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"><path d=\"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01\"/></svg><span>All</span><b>10</b></button><button class=\"ds-rail-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v12m-5-5 5 5 5-5M5 20h14\"/></svg><span>Downloading</span><b>1</b></button><button class=\"ds-rail-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12 3 3 5-6\"/></svg><span>Finished</span><b>4</b></button></nav>",
+      "css": ".ds-rail{width:220px;padding:10px;background:#121416;font-family:Manrope,system-ui,sans-serif;} .ds-rail-title{height:24px;display:flex;align-items:center;padding:0 8px;margin-bottom:4px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#85847e;} .ds-rail-item{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 8px;border:0;border-radius:7px;background:none;color:#a6a59f;font:600 13px Manrope,system-ui,sans-serif;text-align:left;cursor:pointer;transition:background 150ms,color 150ms;} .ds-rail-item span{flex:1;} .ds-rail-item b{font:500 11px \"JetBrains Mono\",ui-monospace,monospace;color:#85847e;} .ds-rail-item:hover{background:#1a1c1f;color:#ecebe6;} .ds-rail-item.is-on{background:#1c1f22;color:#ecebe6;box-shadow:inset 0 0 0 1px rgba(236,235,230,.07);} .ds-rail-item.is-on svg{color:#dafa9c;} .ds-rail-item:focus-visible{outline:2px solid #dafa9c;outline-offset:2px;}"
+    },
+    {
+      "name": "Filter Chips and Tags",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill chips with mono counts; on state is lime wash. Status tags use the state washes.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip is-on\">Archives <b>12</b></button><button class=\"ds-chip\">Images <b>48</b></button><span class=\"ds-tag ds-tag-good\">Can resume</span><span class=\"ds-tag ds-tag-warn\">Retrying</span></div>",
+      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;} .ds-chip{height:28px;padding:0 11px;border-radius:14px;border:1px solid rgba(236,235,230,.13);background:none;color:#a6a59f;font:650 12px Manrope,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:background 150ms;} .ds-chip b{font:500 11px \"JetBrains Mono\",monospace;color:#85847e;} .ds-chip:hover{background:#1a1c1f;} .ds-chip.is-on{background:rgba(218,250,156,.12);color:#dafa9c;border-color:transparent;} .ds-chip.is-on b{color:inherit;} .ds-chip:focus-visible{outline:2px solid #dafa9c;outline-offset:2px;} .ds-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font:700 11px Manrope,system-ui,sans-serif;} .ds-tag-good{background:rgba(218,250,156,.12);color:#dafa9c;} .ds-tag-warn{background:rgba(240,181,76,.13);color:#f0b54c;}"
+    },
+    {
+      "name": "Download Row with Waybill Strip",
+      "kind": "custom",
+      "refersTo": "download-row",
+      "description": "54px row: kind tile, name and status line, per-range waybill strip, mono figures.",
+      "html": "<div class=\"ds-row\"><div class=\"ds-row-name\"><span class=\"ds-kind\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M11 3v4M11 9v2M11 13v2\"/></svg></span><span class=\"ds-row-text\"><b>project-assets.zip</b><small><em>Downloading</em> · 16 connections</small></span></div><div class=\"ds-cellstrip\"><div class=\"ds-strip\"><span style=\"flex:3\"><i style=\"width:40%\"></i></span><span style=\"flex:3\"><i style=\"width:22%\"></i></span><span style=\"flex:2\"><i style=\"width:65%\"></i></span><span style=\"flex:2\"><i style=\"width:10%\"></i></span><span style=\"flex:1.5\"><i style=\"width:100%\" class=\"done\"></i></span><span style=\"flex:1.5\"><i style=\"width:30%\"></i></span></div><div class=\"ds-meta\"><span>32.4%</span><span>444 MB</span></div></div><div class=\"ds-cell\">1.37 GB</div><div class=\"ds-cell ds-live\">12.9 MB/s</div><div class=\"ds-cell\">1m 41s</div></div>",
+      "css": ".ds-row{display:grid;grid-template-columns:minmax(200px,1fr) 190px 84px 84px 64px;column-gap:14px;align-items:center;height:54px;padding:0 16px;border-bottom:1px solid rgba(236,235,230,.07);background:#0e0f10;color:#ecebe6;font-family:Manrope,system-ui,sans-serif;transition:background 150ms;} .ds-row:hover{background:#1a1c1f;} .ds-row-name{display:flex;align-items:center;gap:12px;min-width:0;} .ds-kind{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:#1c1f22;color:#dafa9c;box-shadow:inset 0 0 0 1px color-mix(in oklab,#dafa9c 35%,transparent);} .ds-row-text{display:flex;flex-direction:column;gap:1px;min-width:0;} .ds-row-text b{font-weight:650;font-size:13px;} .ds-row-text small{font-size:12px;color:#85847e;} .ds-row-text em{font-style:normal;font-weight:650;color:#dafa9c;} .ds-cellstrip{display:flex;flex-direction:column;gap:5px;} .ds-strip{display:flex;gap:2px;height:12px;} .ds-strip span{position:relative;height:100%;background:#2a2d30;border-radius:2px;overflow:hidden;} .ds-strip i{position:absolute;inset:0 auto 0 0;background:#dafa9c;border-radius:inherit;transition:width 300ms linear;} .ds-strip i.done{background:#dafa9c;} .ds-meta{display:flex;justify-content:space-between;font:500 11px \"JetBrains Mono\",monospace;color:#85847e;} .ds-meta span:first-child{color:#ecebe6;} .ds-cell{font:500 12px \"JetBrains Mono\",monospace;font-variant-numeric:tabular-nums;text-align:right;color:#a6a59f;} .ds-live{color:#ecebe6;}"
+    },
+    {
+      "name": "Paper Label",
+      "kind": "card",
+      "refersTo": "label-paper",
+      "description": "The selected download as a thermal-paper waybill with perforated figures, hatched strip and tracking code.",
+      "html": "<section class=\"ds-paper\"><h3>project-assets.zip</h3><div class=\"ds-host\">127.0.0.1 · Compressed</div><div class=\"ds-figs\"><div><span>Received</span><b>96.0 MB</b></div><div><span>Speed</span><b>12.9 MB/s</b></div><div><span>Time left</span><b>1m 41s</b></div></div><div class=\"ds-pstrip\"><span><i style=\"width:30%\" class=\"live\"></i></span><span><i style=\"width:18%\" class=\"live\"></i></span><span><i style=\"width:100%\"></i></span><span><i style=\"width:24%\" class=\"live\"></i></span><span><i style=\"width:12%\" class=\"live\"></i></span><span><i style=\"width:36%\" class=\"live\"></i></span></div><div class=\"ds-legend\"><span>6.9% of 1.37 GB</span><span>6 ranges</span><span class=\"ds-code\"><span class=\"ds-bars\"><i></i><i class=\"w\"></i><i></i><i></i><i class=\"w\"></i><i></i><i class=\"w\"></i><i></i></span>DG-132B-403E</span></div></section>",
+      "css": ".ds-paper{width:336px;background:#efede5;color:#151514;border-radius:12px;padding:16px 16px 14px;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 30px -16px rgba(0,0,0,.6);font-family:Manrope,system-ui,sans-serif;} .ds-paper h3{margin:0 0 2px;font-size:18px;line-height:1.2;font-weight:800;letter-spacing:-.02em;} .ds-host{font-size:12px;color:#55534d;} .ds-figs{display:grid;grid-template-columns:repeat(3,1fr);margin:14px -16px 0;border-top:1.5px dashed rgba(21,21,20,.16);border-bottom:1.5px dashed rgba(21,21,20,.16);} .ds-figs div{padding:10px 16px;} .ds-figs div+div{border-left:1.5px dashed rgba(21,21,20,.16);} .ds-figs span{display:block;font-size:11px;font-weight:700;color:#55534d;} .ds-figs b{display:block;margin-top:2px;font:600 15px \"JetBrains Mono\",monospace;letter-spacing:-.02em;white-space:nowrap;} .ds-pstrip{display:flex;gap:2px;height:30px;margin-top:14px;} .ds-pstrip span{flex:1;position:relative;overflow:hidden;border-radius:1px;background:repeating-linear-gradient(135deg,#e3e0d6 0 3px,#efede5 3px 6px);box-shadow:inset 0 0 0 1px rgba(21,21,20,.16);} .ds-pstrip i{position:absolute;inset:0 auto 0 0;background:#151514;} .ds-pstrip i.live::after{content:\"\";position:absolute;right:0;top:0;bottom:0;width:4px;background:#9bd225;} .ds-legend{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font:500 11px \"JetBrains Mono\",monospace;color:#55534d;} .ds-code{display:flex;gap:6px;align-items:center;} .ds-bars{display:inline-flex;gap:1px;height:12px;} .ds-bars i{display:block;width:1px;background:#151514;} .ds-bars i.w{width:2px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Dispatch Desk",
+    "overview": "**Creative North Star: \"The Dispatch Desk\"**\n\nA download is a consignment in transit, and the window is the desk it is dispatched from. The ground is near-black and quiet; the rail, label column and footer sit one cool step above it; hairlines, not boxes, separate the regions. Against that quiet, exactly one bright colour speaks: lime, and it only ever marks something that is moving right now or something you can press. Amber means retrying or a setting that is holding things back; muted red means stopped. Everything else is warm grey ink at three strengths.\n\nThe selected download is lifted out of the dark as a thermal-paper label: an off-white card with dashed tear-lines between its figures, a large waybill strip drawn from the file's real connection ranges, and a small barcode tracking code. The list keeps its context beside it; the label is the only light-coloured object in the dark theme, so the eye lands there.\n\nThe system is dense and desktop-native: 13px Manrope body, 54px rows, 34px controls, 8px corners. All sizes, speeds, times, counts and codes are set in JetBrains Mono with tabular figures so columns do not jitter while numbers tick. Motion is short and functional (150 ms and 220 ms on an expo-out curve), rows glide to new positions instead of jumping, and reduced motion removes movement entirely.",
+    "keyCharacteristics": [
+      "Near-black dispatch ground with a cooler rail; light theme is a pale stone ground with near-white surfaces.",
+      "One lime for live transfers and pressable primaries; amber for retry and limits; muted red for stopped.",
+      "A thermal-paper label for the selected consignment, with dashed perforations and a barcode tracking code.",
+      "The waybill strip: progress drawn as one band per connection range, everywhere progress appears.",
+      "Manrope for words, JetBrains Mono tabular figures for every number.",
+      "Hairline rules and inset 1px outlines instead of shadows for structure; shadows only on things that float."
+    ],
+    "rules": [
+      {
+        "name": "The One Lime Rule",
+        "body": "Lime marks exactly two things: what is transferring now, and what you can press to make progress. Finished, paused, queued and selected states are never lime.",
+        "section": "colors"
+      },
+      {
+        "name": "The Neutral Selection Rule",
+        "body": "A selected row is a neutral fill with a strong hairline inset. Selection is not a status, so it never borrows the live colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Theme Twin Rule",
+        "body": "Every colour role has a light-theme twin under `[data-theme=\"light\"]`; lime as text always resolves to the deep olive twin in light theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Manifest Figures Rule",
+        "body": "Any number that can change or be compared (bytes, speed, time, percent, count, connection index) is set in the mono face with tabular figures. Words never are, except URLs being typed and code snippets.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence-Case Label Rule",
+        "body": "Small labels are 11px bold sentence case with 0.02em tracking. No uppercase labels, and no kicker line stacked above a heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float-Only Shadow Rule",
+        "body": "If it does not overlay other content, it has no shadow; give it an inset hairline instead.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep lime for live transfer and the one primary action per context; use grey fills for done and paused bands.",
+      "**Do** draw any progress as a waybill strip of per-range bands with 2px gaps, never a single smooth bar.",
+      "**Do** set every changing number in JetBrains Mono with tabular figures, right-aligned in columns.",
+      "**Do** separate regions with hairlines and the ground-to-rail tonal step; outline contained things with an inset 1px line.",
+      "**Do** keep selection neutral (selected fill plus strong inset hairline).",
+      "**Do** give every colour role a light-theme twin and switch lime text to the deep olive in light theme.",
+      "**Do** keep transitions at 150ms or 220ms on cubic-bezier(.16, 1, .3, 1) and drop all movement under reduced motion.",
+      "**Do** write buttons as a verb and an object."
+    ],
+    "donts": [
+      "**Don't** colour a selected, finished, queued or paused item lime.",
+      "**Don't** add shadows to anything that does not float over other content.",
+      "**Don't** use the paper tones outside the selected download's label; there is one label on the desk at a time.",
+      "**Don't** set small labels in uppercase or stack a kicker line above a heading; on the label the category belongs in the host line and the tracking code under the strip.",
+      "**Don't** set the light theme's pale lime as text or icons; use the deep olive lime-text twin."
+    ]
+  }
+}

@@ -1,0 +1,235 @@
+"""Start the app: one instance, the local server, the window and the tray icon.
+
+    DeskDownloadManager.exe                  open the window (or bring the running one forward)
+    DeskDownloadManager.exe --add-url URL    hand a link to the running app (or start it with it)
+    DeskDownloadManager.exe --background     start hidden in the tray (used at sign-in)
+    python run.py --serve 0.0.0.0:8765       no window: serve the interface to a browser (development)
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import threading
+import time
+import webbrowser
+
+from . import __version__, system
+from .core import App
+from .server import UI_DIR, Server
+
+TITLE = "DeskGet"
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="DeskGet")
+    p.add_argument("--add-url", default="")
+    p.add_argument("--background", action="store_true")
+    p.add_argument("--serve", default="", help="host:port to serve the interface without a window")
+    p.add_argument("--home", default="", help="use this folder for settings and the list")
+    p.add_argument("--version", action="store_true")
+    args, _unknown = p.parse_known_args(argv if argv is not None else sys.argv[1:])
+    if args.version:
+        print(__version__)
+        return 0
+    if args.home:
+        os.environ["DESKDM_HOME"] = args.home
+
+    if not args.serve:
+        running = system.running_instance()
+        if running:
+            if args.add_url:
+                system.send_to_instance(running, "/api/external", {"url": args.add_url, "source": "command line"})
+            else:
+                system.send_to_instance(running, "/api/show", {})
+            return 0
+
+    app = App()
+    app.start()
+
+    if args.serve:
+        host, _, port = args.serve.rpartition(":")
+        host = host or "127.0.0.1"
+        extra = {host} if host not in ("0.0.0.0", "::") else set()
+        extra |= set(filter(None, os.environ.get("DESKDM_ALLOW_HOSTS", "").split(",")))
+        srv = Server(app, host=host, port=int(port or 0), allow_hosts=extra,
+                     token=os.environ.get("DESKDM_TOKEN") or None)
+        srv.start()
+        print(f"DeskGet {__version__} serving at {srv.url(host if host not in ('0.0.0.0', '::') else '127.0.0.1')}",
+              flush=True)
+        stop = threading.Event()
+        app.on_quit = stop.set
+        try:
+            while not stop.wait(1):
+                pass
+        except KeyboardInterrupt:
+            pass
+        app.shutdown()
+        srv.stop()
+        return 0
+
+    srv = Server(app)
+    srv.start()
+    system.write_instance(srv.port, srv.token)
+    # Keep the browser helper registered (per user, no admin); it points at this install.
+    def _browser_setup() -> None:
+        system.install_extension_folder()
+        system.register_browser_host()
+    threading.Thread(target=_browser_setup, daemon=True, name="deskget-browser-setup").start()
+    if args.add_url:
+        app.external({"url": args.add_url, "source": "command line"})
+    try:
+        return _run_window(app, srv, hidden=args.background)
+    finally:
+        system.clear_instance()
+
+
+def _run_window(app: App, srv: Server, hidden: bool) -> int:
+    try:
+        import webview  # pywebview: WebView2 on Windows, WKWebView on macOS
+    except Exception:  # noqa: BLE001
+        return _run_browser(app, srv)
+
+    tray = None
+    state = {"quitting": False}
+
+    class JsApi:
+        """Native dialogs the page asks for (pywebview exposes these as window.pywebview.api)."""
+
+        def pick_folder(self, start: str = ""):
+            res = window.create_file_dialog(webview.FOLDER_DIALOG, directory=start or "")
+            return res[0] if res else ""
+
+        def save_file(self, name: str, text: str):
+            res = window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name)
+            path = res if isinstance(res, str) else (res[0] if res else "")
+            if not path:
+                return False
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            return True
+
+        def minimize(self):
+            window.minimize()
+
+    window = webview.create_window(
+        TITLE, srv.url(), width=1320, height=840, min_size=(940, 600), hidden=hidden,
+        background_color="#0c0d0f", js_api=JsApi(), text_select=False)
+
+    def show():
+        app.window_visible = True
+        try:
+            window.show()
+            window.restore()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def quit_app():
+        if state["quitting"]:
+            return
+        state["quitting"] = True
+        app.shutdown()
+        if tray is not None:
+            try:
+                tray.stop()
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            window.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def on_closing():
+        if state["quitting"]:
+            return True
+        if tray is not None and app.settings["minimize_to_tray"]:
+            app.window_visible = False
+            window.hide()
+            return False
+        quit_app()
+        return True
+
+    app.on_show_window = show
+    app.on_quit = quit_app
+    window.events.closing += on_closing
+    if hidden:
+        app.window_visible = False
+
+    tray = _make_tray(app, show, quit_app)
+    if tray is not None:
+        app.on_notify = lambda title, body: _tray_notify(tray, title, body)
+        threading.Thread(target=tray.run, daemon=True, name="deskget-tray").start()
+
+    storage = os.path.join(app.home, "webview")
+    webview.start(private_mode=False, storage_path=storage, debug=bool(os.environ.get("DESKDM_DEBUG")))
+    if not state["quitting"]:
+        app.shutdown()
+    return 0
+
+
+def _make_tray(app: App, show, quit_app):
+    try:
+        import pystray
+        from PIL import Image
+    except Exception:  # noqa: BLE001
+        return None
+    try:
+        image = Image.open(os.path.join(UI_DIR, "icon-tray.png"))
+    except OSError:
+        return None
+
+    def pause_all(_icon=None, _item=None):
+        app.manager.pause_all()
+
+    def resume_all(_icon=None, _item=None):
+        app.manager.resume_all()
+
+    def limiter(_icon=None, _item=None):
+        app.save_settings({"speed_limiter_on": not app.settings["speed_limiter_on"]})
+
+    menu = pystray.Menu(
+        pystray.MenuItem("Open DeskGet", lambda *_: show(), default=True),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Resume all", resume_all),
+        pystray.MenuItem("Pause all", pause_all),
+        pystray.MenuItem("Speed limiter", limiter, checked=lambda _i: bool(app.settings["speed_limiter_on"])),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Quit", lambda *_: quit_app()),
+    )
+    return pystray.Icon("DeskDownloadManager", image, TITLE, menu)
+
+
+def _tray_notify(tray, title: str, body: str) -> None:
+    try:
+        tray.notify(body, title)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _run_browser(app: App, srv: Server) -> int:
+    """No native window available: open the interface as an app window in Edge or Chrome."""
+    url = srv.url()
+    opened = False
+    if system.IS_WIN:
+        for exe in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"):
+            if os.path.exists(exe):
+                system._run([exe, f"--app={url}"])
+                opened = True
+                break
+    if not opened:
+        webbrowser.open(url)
+    stop = threading.Event()
+    app.on_quit = stop.set
+    app.on_show_window = lambda: webbrowser.open(url)
+    try:
+        while not stop.wait(1):
+            pass
+    except KeyboardInterrupt:
+        pass
+    app.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

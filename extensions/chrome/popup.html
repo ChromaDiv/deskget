@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DeskGet</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <img src="icons/icon32.png" alt="" width="22" height="22">
+    <b>DeskGet</b>
+    <span id="status" class="status">Checking…</span>
+  </header>
+  <p id="problem" class="problem" hidden></p>
+
+  <label class="row"><span><b>Hand downloads to DeskGet</b><small>The browser keeps a download only if DeskGet can't take it.</small></span><input type="checkbox" id="enabled" checked></label>
+  <label class="row"><span><b>Send videos as they play</b><small>Off: use the button on the video or the list below.</small></span><input type="checkbox" id="autoVideos"></label>
+
+  <h2>Videos on this page</h2>
+  <div id="videos" class="videos"><p class="empty">Play a video and it shows up here.</p></div>
+
+  <form id="send" class="send">
+    <input id="url" type="url" placeholder="Paste a link to download" spellcheck="false" aria-label="Link to download">
+    <button type="submit">Download</button>
+  </form>
+  <p id="result" class="result" aria-live="polite"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

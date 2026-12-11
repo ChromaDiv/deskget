@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "DeskGet",
+  "version": "2.0.0",
+  "description": "Hand downloads and videos to DeskGet: many connections per file, resume after any stop.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnxAlLBvIir8qCkgQzcezgLxXJRl/Tlx2W1nuKiMTxPOOJUlJqKKLeG3LFV1HhIorVZgAu84huACXs0nyo7ozb/LqRhzYhPGr+eYlf7FR0872J1kdSjZ0M97DZL7mE5p+0PEfPwuQGeFLhJncKrOE43dqKBqsDupu+z75Z3i2xMu9mUhR7y3EYS1eIABpSXB/g5SVpO1m03mM/RVQVHtsRjFbVbrbO41EPFmEyL3mEN3N296o/aPDdjBYr+igeSMI4Z2dFIsla/e5GulVWWOLtV9gwkiJHMUPd6e1i4/dwUHfdbo4bu8RseL+C1KOTO2T6NhfMZtLH6MgmIaB7g03zwIDAQAB",
+  "action": {
+    "default_title": "DeskGet",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "js": ["content.js"], "matches": ["<all_urls>"], "run_at": "document_idle", "all_frames": false }],
+  "host_permissions": ["<all_urls>"],
+  "permissions": ["downloads", "nativeMessaging", "contextMenus", "storage", "tabs", "notifications", "webRequest", "cookies"],
+  "minimum_chrome_version": "116"
+}
