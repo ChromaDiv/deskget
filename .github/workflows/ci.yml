@@ -21,5 +21,6 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: |
           node --check app/ui/app.js
+          node --check app/ui/popup.js
           for f in extensions/chrome/*.js; do node --check "$f"; done
           python -m json.tool extensions/chrome/manifest.json > /dev/null

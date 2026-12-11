@@ -1,53 +1,104 @@
-"""Draw the DeskGet icon (a lime arrow over a waybill strip on near-black) at every size.
+"""Builds every DeskGet icon raster from the artwork in packaging/icon-art.png.
 
-Run: python tools/make_icons.py   (needs Pillow). Writes app/ui/icon-*.png, icon.ico, icon.icns.
+Run: python tools/make_icons.py   (needs Pillow).
+
+The artwork sits on an Apple-style rounded-square tile (a superellipse, like macOS app icons):
+a dark graphite tile for dark backgrounds and a light tile for light ones, so the icon reads on
+both. The window swaps between the two with the theme; the installer, Dock/taskbar, tray and
+browser-extension icons use the dark tile.
 """
 from pathlib import Path
-from PIL import Image, ImageDraw
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / "app" / "ui"
-INK = (14, 15, 16, 255)
-LIME = (218, 250, 156, 255)
-DIM = (62, 66, 58, 255)
+EXT = ROOT / "extensions" / "chrome" / "icons"
+ART = Image.open(ROOT / "packaging" / "icon-art.png").convert("RGBA")
+S = 1024  # working size
+
+TILES = {  # top colour, bottom colour, edge highlight
+    "dark": ((52, 55, 61), (24, 25, 28), (255, 255, 255, 30)),
+    "light": ((226, 229, 224), (196, 200, 194), (0, 0, 0, 40)),
+}
 
 
-def draw(size: int, tray: bool = False) -> Image.Image:
-    s = 1024
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    pad = 0 if tray else 72
-    d.rounded_rectangle([pad, pad, s - pad, s - pad], radius=(s - 2 * pad) * 0.225, fill=INK)
-    # arrow
-    cx = s / 2
-    shaft_w = 120
-    top, tip = 230, 640
-    d.rounded_rectangle([cx - shaft_w / 2, top, cx + shaft_w / 2, tip - 150], radius=shaft_w / 2, fill=LIME)
-    d.polygon([(cx - 230, tip - 220), (cx + 230, tip - 220), (cx, tip)], fill=LIME)
-    # waybill strip: bands of unequal length, some filled
-    y0, y1 = 712, 800
-    x0, x1 = 230, s - 230
-    widths = [3, 2, 4, 2, 3]
-    fills = [1.0, 1.0, 0.55, 0.0, 0.0]
-    gap = 22
-    total = x1 - x0 - gap * (len(widths) - 1)
-    x = x0
-    for w, f in zip(widths, fills):
-        bw = total * w / sum(widths)
-        d.rounded_rectangle([x, y0, x + bw, y1], radius=14, fill=DIM)
-        if f:
-            d.rounded_rectangle([x, y0, x + bw * f, y1], radius=14, fill=LIME)
-        x += bw + gap
-    return img.resize((size, size), Image.LANCZOS)
+def glyph() -> Image.Image:
+    l, t, r, b = ART.split()[3].getbbox()
+    side = max(r - l, b - t)
+    cx, cy = (l + r) // 2, (t + b) // 2
+    box = (cx - side // 2, cy - side // 2, cx - side // 2 + side, cy - side // 2 + side)
+    return ART.crop(box)
+
+
+def squircle(size: int, n: float = 5.0) -> Image.Image:
+    """Superellipse mask, drawn 4x and scaled down for smooth edges."""
+    big = size * 4
+    r = big / 2
+    pts = []
+    import math
+    for i in range(720):
+        a = 2 * math.pi * i / 720
+        c, s = math.cos(a), math.sin(a)
+        x = r + r * (abs(c) ** (2 / n)) * (1 if c >= 0 else -1)
+        y = r + r * (abs(s) ** (2 / n)) * (1 if s >= 0 else -1)
+        pts.append((x, y))
+    m = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(m).polygon(pts, fill=255)
+    return m.resize((size, size), Image.LANCZOS)
+
+
+def tile(theme: str, inset: float, shadow: bool) -> Image.Image:
+    top, bottom, edge = TILES[theme]
+    side = int(S * (1 - 2 * inset))
+    mask = squircle(side)
+    grad = Image.new("RGBA", (side, side))
+    d = ImageDraw.Draw(grad)
+    for y in range(side):
+        k = y / (side - 1)
+        d.line([(0, y), (side, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * k) for i in range(3)) + (255,))
+    body = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    body.paste(grad, (0, 0), mask)
+    # hairline edge so the tile holds its shape on a matching background
+    inner = squircle(side - 4).resize((side - 4, side - 4))
+    ring = mask.copy()
+    hole = Image.new("L", (side, side), 0)
+    hole.paste(inner, (2, 2))
+    ring = ImageChops.subtract(ring, hole)
+    edge_layer = Image.new("RGBA", (side, side), edge[:3] + (0,))
+    edge_layer.putalpha(ring.point(lambda v: v * edge[3] // 255))
+    body = Image.alpha_composite(body, edge_layer)
+    g = glyph()
+    gs = int(side * 0.66)
+    g = g.resize((gs, gs), Image.LANCZOS)
+    body.alpha_composite(g, ((side - gs) // 2, (side - gs) // 2 + int(side * 0.01)))
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    off = (S - side) // 2
+    if shadow:
+        sh = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        smask = Image.new("L", (S, S), 0)
+        smask.paste(mask, (off, off + 12))
+        sh.putalpha(smask.point(lambda v: v * 70 // 255))
+        out = Image.alpha_composite(out, sh.filter(ImageFilter.GaussianBlur(18)))
+    out.alpha_composite(body, (off, off))
+    return out
+
+
+def sized(img: Image.Image, n: int) -> Image.Image:
+    return img.resize((n, n), Image.LANCZOS)
 
 
 def main() -> None:
+    small = {t: tile(t, 0.03, False) for t in TILES}   # fills the canvas: window, tray, toolbar
+    big = tile("dark", 0.098, True)                     # macOS icon grid: 824 px tile with shadow
     for n in (16, 32, 64, 128, 256, 512):
-        draw(n).save(UI / f"icon-{n}.png")
-    draw(64, tray=True).save(UI / "icon-tray.png")
-    big = draw(1024)
+        sized(small["dark"], n).save(UI / f"icon-{n}.png")
+        sized(small["light"], n).save(UI / f"icon-{n}-light.png")
+    sized(small["dark"], 64).save(UI / "icon-tray.png")
+    for n in (16, 32, 48, 128):
+        sized(small["dark"], n).save(EXT / f"icon{n}.png")
     big.save(ROOT / "packaging" / "icon-1024.png")
-    big.save(ROOT / "packaging" / "icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    small["dark"].save(ROOT / "packaging" / "icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     try:
         big.save(ROOT / "packaging" / "icon.icns")
     except Exception as exc:  # icns support depends on the Pillow build
@@ -55,5 +106,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    (ROOT / "packaging").mkdir(exist_ok=True)
     main()

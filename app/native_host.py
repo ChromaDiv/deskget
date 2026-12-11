@@ -26,7 +26,7 @@ import time
 import urllib.request
 import uuid
 
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 

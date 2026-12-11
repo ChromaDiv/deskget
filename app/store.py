@@ -73,6 +73,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "clipboard_monitoring": True,
     "resume_on_start": True,
     "show_complete_dialog": True,
+    "show_new_window": True,              # ask in a small window before a browser download starts
+    "show_progress_window": True,         # a progress window for each download started from it
     "notify": True,
     "sound": True,
     "theme": "system",                   # system | dark | light

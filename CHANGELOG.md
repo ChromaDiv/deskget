@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.0
+
+### New
+- **Simple view**, now the default: one line per file with a thin progress bar, size, speed and time left. Switch to **Full** in the toolbar for the details pane, each connection's progress and the speed graph. DeskGet remembers your choice.
+- A new look in the Windows 11 style: layered surfaces, a navigation rail, a command bar and the system font (Segoe UI Variable on Windows, SF Pro on Mac).
+- Settings is in the rail, at the bottom.
+- **New download window:** a link from your browser opens a small window first, where you can rename the file, change its category and folder, check the free space, and then start it now or save it for later.
+- **Progress window** for each download: a live bar, speed, time left, every connection's progress and Pause or Cancel. When the file is done it offers Open and Show in folder. Double-click an unfinished download, or choose Show progress, to open it again. Each window can be turned off in Settings.
+- The app icon is MyMacLab's own artwork on a rounded tile, dark in dark mode and light in light mode. The title bar reads "DeskGet by MyMacLab".
+
+### Changed
+- Quicker motion everywhere: menus, dialogs and list reordering finish in under a fifth of a second.
+- Plainer wording throughout the window and settings.
+- The window no longer ships its own fonts, so it starts a little faster and the download is smaller.
+
 ## 2.0.1
 
 ### Fixed

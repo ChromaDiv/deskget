@@ -48,6 +48,7 @@ class App:
         self._keep_awake = system.KeepAwake()
         self.tools: dict[str, dict] = {}
         self._pending: dict[str, dict] = {}     # browser links waiting for the user to answer
+        self.on_popup = None                    # desktop shell: open a "new download" or progress window
         self.on_show_window: Optional[Callable[[], None]] = None
         self.on_quit: Optional[Callable[[], None]] = None
         self.on_notify: Optional[Callable[[str, str], None]] = None
@@ -177,6 +178,7 @@ class App:
             "queues": self.queue_views(), "stats": self.stats(),
             "settings": self.public_settings(), "categories": CATEGORIES,
             "env": self.environment(), "offers": list(self._pending.values()),
+            "popups": bool(self.on_popup),
         }
 
     def offer_done(self, offer_id: str) -> None:
@@ -479,6 +481,12 @@ class App:
         self._pending[offer["id"]] = offer
         if len(self._pending) > 30:
             self._pending.pop(next(iter(self._pending)))
+        if self.on_popup and self.settings["show_new_window"]:
+            try:
+                self.on_popup("offer", offer["id"])
+                return {"status": "ok"}
+            except Exception:  # noqa: BLE001 - fall back to the main window's Add dialog
+                pass
         self.emit("offer", offer=offer)
         if self.on_show_window:
             try:

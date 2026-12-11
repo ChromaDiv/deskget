@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>DeskGet</title>
+<link rel="icon" href="icon-64.png">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="popup.css">
+<script src="popup.js" defer></script>
+</head>
+<body class="pop-body">
+<div id="sprite" hidden></div>
+
+<!-- New download: shown before a link from the browser starts -->
+<form class="pop pop--offer" id="offer" hidden novalidate>
+  <header class="pop__head">
+    <span class="pop__tile" id="of-kind"></span>
+    <div class="pop__title">
+      <input class="pop__name" type="text" id="of-name" spellcheck="false" aria-label="File name">
+      <div class="pop__tags" id="of-tags"><span class="tag">Checking the link…</span></div>
+    </div>
+  </header>
+  <div class="pop__body">
+    <label class="pop__field">
+      <span class="pop__label">Link</span>
+      <span class="pop__with"><input type="text" id="of-url" readonly spellcheck="false"><button class="btn btn--icon" type="button" id="of-copy" title="Copy link" aria-label="Copy link"><svg class="ic"><use href="#i-copy"/></svg></button></span>
+    </label>
+    <div class="pop__grid">
+      <label class="pop__field">
+        <span class="pop__label">Category</span>
+        <select id="of-cat"></select>
+      </label>
+      <label class="pop__field pop__field--wide">
+        <span class="pop__label">Save to</span>
+        <span class="pop__with"><input type="text" id="of-folder" spellcheck="false"><button class="btn" type="button" id="of-browse" hidden><svg class="ic"><use href="#i-folder"/></svg>Browse</button></span>
+      </label>
+    </div>
+    <div class="pop__row">
+      <label class="check"><input type="checkbox" id="of-remember"><span>Always save <b id="of-cat-name">files</b> here</span></label>
+      <span class="pop__free num" id="of-free"></span>
+    </div>
+    <p class="pop__note" id="of-note" hidden></p>
+  </div>
+  <footer class="pop__foot">
+    <label class="queue-pick" id="of-queue-wrap"><span>Queue</span><select id="of-queue"></select></label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="of-cancel">Cancel</button>
+    <button class="btn" type="button" id="of-later">Download later</button>
+    <button class="btn btn--primary" type="submit" id="of-start"><svg class="ic"><use href="#i-down"/></svg>Start download</button>
+  </footer>
+</form>
+
+<!-- Progress of one download -->
+<section class="pop pop--prog" id="prog" hidden>
+  <header class="pop__head">
+    <span class="pop__tile pop__tile--live" id="pg-kind"><span class="drop" aria-hidden="true"></span></span>
+    <div class="pop__title">
+      <h1 class="pop__name pop__name--static" id="pg-name">…</h1>
+      <div class="pop__sub"><span class="state" id="pg-state">Starting</span><span id="pg-host"></span></div>
+    </div>
+  </header>
+
+  <div class="pop__body">
+    <div class="meter">
+      <div class="meter__top">
+        <b class="meter__pct num" id="pg-pct">0<small>%</small></b>
+        <span class="meter__rate"><b class="num" id="pg-speed">—</b><span id="pg-eta"></span></span>
+      </div>
+      <div class="bar" id="pg-bar"><i class="bar__fill"><span class="bar__streaks"></span><span class="bar__head"></span></i></div>
+      <div class="strip strip--map" id="pg-map"></div>
+    </div>
+
+    <dl class="facts">
+      <div><dt>Received</dt><dd class="num" id="pg-got">—</dd></div>
+      <div><dt>Size</dt><dd class="num" id="pg-size">—</dd></div>
+      <div><dt>Connections</dt><dd class="num" id="pg-conn">—</dd></div>
+      <div><dt>Can resume</dt><dd id="pg-resume">—</dd></div>
+    </dl>
+    <canvas class="spark" id="pg-spark" height="64" aria-hidden="true"></canvas>
+
+    <div class="conns conns--pop" id="pg-conns" hidden></div>
+
+    <div class="done" id="pg-done" hidden>
+      <span class="done__mark"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="m15 27 7.5 7.5L37.5 19"/></svg></span>
+      <div class="done__text"><b id="pg-done-title">Download complete</b><span id="pg-done-sub"></span><span class="done__path" id="pg-done-path"></span></div>
+    </div>
+    <p class="pop__note pop__note--bad" id="pg-error" hidden></p>
+  </div>
+
+  <footer class="pop__foot">
+    <button class="btn btn--subtle" type="button" id="pg-details" aria-expanded="false"><svg class="ic"><use href="#i-chevd"/></svg><span>Connections</span></button>
+    <label class="check check--small" id="pg-again-wrap" hidden><input type="checkbox" id="pg-again"><span>Don't show this again</span></label>
+    <span class="spacer"></span>
+    <span class="pop__btns" id="pg-run">
+      <button class="btn" type="button" id="pg-pause"><svg class="ic"><use href="#i-pause"/></svg><span>Pause</span></button>
+      <button class="btn" type="button" id="pg-cancel">Cancel</button>
+    </span>
+    <span class="pop__btns" id="pg-fin" hidden>
+      <button class="btn" type="button" id="pg-folder"><svg class="ic"><use href="#i-folder"/></svg>Show in folder</button>
+      <button class="btn btn--primary" type="button" id="pg-open">Open</button>
+      <button class="btn" type="button" id="pg-close">Close</button>
+    </span>
+  </footer>
+</section>
+</body>
+</html>

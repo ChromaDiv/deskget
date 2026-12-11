@@ -190,6 +190,14 @@ def _make_handler(server: Server):
             if path == "/api/tool":
                 app.get_tool(str(d.get("name", "")))
                 return None
+            if path == "/api/popup":
+                kind, pid = str(d.get("kind", "")), str(d.get("id", ""))
+                if kind not in ("offer", "progress") or not pid:
+                    raise ValueError("bad popup")
+                if not app.on_popup:
+                    return {"ok": False}
+                app.on_popup(kind, pid)
+                return {"ok": True}
             if path == "/api/show":
                 if app.on_show_window:
                     app.on_show_window()

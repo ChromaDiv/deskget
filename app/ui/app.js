@@ -35,7 +35,7 @@ function size(n, digits) {
   const d = digits ?? (v >= 100 ? 0 : v >= 10 ? 1 : 2);
   return `${v.toFixed(d)} ${UNITS[u]}`;
 }
-const speed = (b) => (b > 0 ? `${size(b, b >= 100 * 1048576 ? 0 : 1)}/s` : "—");
+const speed = (b) => (b > 0 ? `${size(b)}/s` : "—");   // 2.11 MB/s, 21.4 MB/s, 214 MB/s
 function eta(s) {
   if (s == null || s < 0 || !isFinite(s)) return "—";
   s = Math.round(s);
@@ -68,10 +68,6 @@ function shortFolder(path) {
   const parts = String(path || "").split(/[\\/]/).filter(Boolean);
   return parts.slice(-2).join(" › ") || path;
 }
-function trackingCode(id) {
-  const s = String(id || "").toUpperCase().padEnd(12, "0");
-  return `DG-${s.slice(0, 4)}-${s.slice(4, 8)}`;
-}
 
 // ------------------------------------------------------------------ state
 const S = {
@@ -81,6 +77,7 @@ const S = {
   seen: new Set(JSON.parse(localStorage.getItem("ddm-seen") || "[]")),
   stall: new Map(), offers: [], offerIds: new Set(), started: Date.now() / 1000, autoPick: true,
 };
+const isSimple = () => document.documentElement.dataset.view !== "full";
 const rows = new Map();     // id -> row element
 let dirtyAll = true;
 const dirtyIds = new Set();
@@ -108,7 +105,11 @@ async function boot() {
     document.body.innerHTML = `<div class="empty"><div class="empty__card"><h3>DeskGet could not start its window</h3><p>${esc(e.message)}. Close it and open it again.</p></div></div>`;
     return;
   }
-  for (const it of state.items) S.items.set(it.id, it);
+  for (const it of state.items) {
+    S.items.set(it.id, it);
+    // Already stalled when the window opened: no need to wait out the grace period again.
+    if (it.status === "Downloading") S.stall.set(it.id, it.speed > 0 ? Date.now() : Date.now() - 5000);
+  }
   S.queues = state.queues; S.stats = state.stats; S.settings = state.settings; S.env = state.env; S.cats = state.categories;
   S.seq = state.seq; S.ev = state.event_seq;
   // Finished before this window opened: not news.
@@ -116,13 +117,18 @@ async function boot() {
   saveSeen();
   $("#version").textContent = `v${state.version}`;
   applyTheme();
+  markView();
   buildRail();
   wire();
   schedule(true);
   connect();
-  for (const offer of state.offers || []) queueOffer(offer);
+  S.popups = !!state.popups;
+  // With popup windows on, the core shows each browser link in its own New download window.
+  if (!(S.popups && S.settings.show_new_window !== false)) for (const offer of state.offers || []) queueOffer(offer);
   const deep = /sel=([\w-]+)/.exec(location.hash);       // #sel=<id>: open on one download
   if (deep && S.items.has(deep[1])) select(deep[1], true, true);
+  const view = /view=(simple|full)/.exec(location.hash);     // #view=simple|full
+  if (view) setView(view[1]);
   const open = /open=([\w:]+)/.exec(location.hash);        // #open=add|grab|batch|queue|settings:<pane>
   if (open) {
     const [what, arg] = open[1].split(":");
@@ -246,10 +252,10 @@ function visible() {
 }
 
 const ROW_HTML = `
-  <div class="row__name"><span class="kind"><svg class="ic"><use/></svg></span><span class="row__text"><span class="row__file"></span><span class="row__sub"></span></span></div>
+  <div class="row__name"><span class="kind"><svg class="ic"><use/></svg></span><span class="row__text"><span class="row__file"></span><span class="row__sub"></span><span class="pbar"><i></i></span></span></div>
   <div class="cellstrip"><div class="strip"></div><div class="cellstrip__meta"><span class="pct"></span><span class="got"></span></div></div>
   <div class="cell cell--size"></div><div class="cell cell--speed"></div><div class="cell cell--eta"></div><div class="cell cell--added"></div>
-  <div class="row__act"><button data-act="toggle"><svg class="ic"><use/></svg></button><button data-act="folder" title="Show in folder">${icon("i-folder")}</button><button data-act="more" title="More">${icon("i-more")}</button></div>`;
+  <div class="row__act"><button data-act="progress" title="Show progress window">${icon("i-gauge")}</button><button data-act="toggle"><svg class="ic"><use/></svg></button><button data-act="folder" title="Show in folder">${icon("i-folder")}</button><button data-act="more" title="More">${icon("i-more")}</button></div>`;
 
 function makeRow(id) {
   const el = document.createElement("div");
@@ -260,7 +266,7 @@ function makeRow(id) {
   el.innerHTML = ROW_HTML;
   el._ = {
     kindUse: $(".kind use", el), kind: $(".kind", el), file: $(".row__file", el), sub: $(".row__sub", el),
-    strip: $(".strip", el), pct: $(".pct", el), got: $(".got", el), size: $(".cell--size", el),
+    strip: $(".strip", el), pbar: $(".pbar", el), pfill: $(".pbar > i", el), pct: $(".pct", el), got: $(".got", el), size: $(".cell--size", el),
     speed: $(".cell--speed", el), eta: $(".cell--eta", el), added: $(".cell--added", el),
     toggle: $('[data-act="toggle"]', el), toggleUse: $('[data-act="toggle"] use', el), sig: {},
   };
@@ -273,7 +279,7 @@ function setText(el, key, value, sig) {
 
 function stateClass(it) {
   if (it.status === "Downloading" || it.status === "Verifying") {
-    const stalled = it.status === "Downloading" && it.downloaded > 0 && Date.now() - (S.stall.get(it.id) || Date.now()) > 4000;
+    const stalled = it.status === "Downloading" && it.downloaded > 0 && (Date.now() - (S.stall.get(it.id) || Date.now()) > 4000 || (!it.speed && it.kind !== "video" && it.active_connections === 0));
     return stalled ? "is-active is-retry" : "is-active";
   }
   return { Paused: "is-paused", Queued: "is-paused", Error: "is-error", Cancelled: "is-error", Completed: "is-done" }[it.status] || "";
@@ -285,23 +291,23 @@ function subline(it) {
   const h = host(it.page_url || it.url);
   switch (it.status) {
     case "Downloading": {
-      const stalled = it.downloaded > 0 && Date.now() - (S.stall.get(it.id) || Date.now()) > 4000;
-      if (stalled) return [`Reconnecting`, `the server stopped sending; retrying`];
+      const stalled = it.downloaded > 0 && (Date.now() - (S.stall.get(it.id) || Date.now()) > 4000 || (!it.speed && it.kind !== "video" && it.active_connections === 0));
+      if (stalled) return ["Reconnecting", "no data from the server"];
       if (it.kind === "video") return ["Downloading video", h];
       const c = it.active_connections || 0;
       return ["Downloading", `${c} connection${c === 1 ? "" : "s"} · ${h}`];
     }
-    case "Verifying": return ["Checking", "comparing the checksum"];
+    case "Verifying": return ["Checking the file", ""];
     case "Queued": return it.queue ? [`Waiting`, `in ${queueName(it.queue)} · ${h}`] : ["Starting", h];
-    case "Paused": return ["Paused", it.size > 0 ? (it.resumable ? `${pctText(it)} done · picks up where it stopped` : "starts over: this server can't resume") : h];
-    case "Error": return ["Stopped", it.error || "unknown error"];
+    case "Paused": return ["Paused", it.size > 0 ? (it.resumable ? `${pctText(it)} done` : "restarts from the beginning") : h];
+    case "Error": return ["Stopped", it.error || "Unknown error"];
     case "Cancelled": return ["Cancelled", h];
     case "Completed": return [`Finished ${ago(it.completed_at)}`, shortFolder(it.folder)];
   }
   return [it.status, h];
 }
 
-/* The waybill strip: one band per byte range, filled to its position. */
+/* Segmented bar: one band per byte range, filled to its position. */
 function bandsFor(it, max = 28) {
   const segs = it.segments || [];
   if (!segs.length || it.size <= 0) {
@@ -354,12 +360,18 @@ function updateRow(el, it) {
   const [st, rest] = subline(it);
   const subKey = `${st}|${rest}`;
   if (sig.sub !== subKey) { sig.sub = subKey; r.sub.innerHTML = `<span class="st">${esc(st)}</span>${rest ? ` · ${esc(rest)}` : ""}`; r.sub.title = `${st} · ${rest}`; }
-  drawStrip(r.strip, it);
+  if (isSimple()) {
+    const flow = it.status === "Downloading" && it.size <= 0;
+    r.pbar.classList.toggle("is-flow", flow);
+    r.pbar.classList.toggle("is-empty", it.downloaded <= 0 && it.status !== "Downloading");
+    const w = it.status === "Completed" ? "100%" : `${pct(it).toFixed(1)}%`;
+    if (sig.pw !== w) { sig.pw = w; r.pfill.style.width = w; }
+  } else drawStrip(r.strip, it);
   setText(r.pct, "pct", it.status === "Completed" ? "100%" : it.size > 0 ? pctText(it) : it.downloaded ? "" : "", sig);
   setText(r.got, "got", it.status === "Completed" ? "" : it.downloaded > 0 ? size(it.downloaded) : "", sig);
   setText(r.size, "size", size(it.size), sig);
-  setText(r.speed, "speed", it.status === "Downloading" ? speed(it.speed) : "—", sig);
-  setText(r.eta, "eta", it.status === "Downloading" ? eta(it.eta) : "—", sig);
+  setText(r.speed, "speed", it.status === "Downloading" ? speed(it.speed) : "", sig);
+  setText(r.eta, "eta", it.status === "Downloading" ? eta(it.eta) : "", sig);
   setText(r.added, "added", ago(it.created_at), sig);
   const running = it.status === "Downloading" || it.status === "Verifying" || it.status === "Queued";
   const tog = it.status === "Completed" ? "#i-folder" : running ? "#i-pause" : "#i-play";
@@ -394,7 +406,7 @@ function render() {
       for (const [id, top] of first) {
         const el = rows.get(id);
         const dy = top - el.offsetTop;
-        if (dy) el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
+        if (dy) el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 167, easing: "cubic-bezier(0,0,0,1)" });
       }
     }
     for (const id of ids) updateRow(rows.get(id), S.items.get(id));
@@ -409,6 +421,8 @@ function render() {
   renderCounts();
   renderLabel();
   renderFoot();
+  const anySel = Array.from(S.sel).some((id) => S.items.has(id));
+  if ($("#btn-delete").disabled === anySel) $("#btn-delete").disabled = !anySel;
 }
 
 function renderEmpty(n) {
@@ -416,24 +430,22 @@ function renderEmpty(n) {
   if (n) { empty.hidden = true; return; }
   empty.hidden = false;
   if (S.items.size && (S.search || S.filter !== "all")) {
-    const what = S.search ? `nothing matches “${esc(S.search)}”` : {
-      active: "nothing is downloading right now", unfinished: "every download has finished",
-      completed: "nothing has finished yet", failed: "nothing has stopped with a problem" }[S.filter] || "this list is empty";
+    const what = S.search ? `Nothing matches “${esc(S.search)}”` : {
+      active: "Nothing is downloading", unfinished: "Everything has finished",
+      completed: "Nothing has finished yet", failed: "Nothing has stopped" }[S.filter] || "Nothing here";
     empty.className = "empty empty--quiet";
-    empty.innerHTML = `<div class="empty__card"><div class="strip empty__strip" aria-hidden="true"><span class="band" style="flex:1"><i style="width:0"></i></span></div><h3>${what[0].toUpperCase() + what.slice(1)}</h3><p>${S.search ? "Search looks at file names and links." : "Pick another list on the left, or add a link."}</p></div>`;
+    empty.innerHTML = `<div class="empty__card"><h3>${what}</h3><p>${S.search ? "Search looks at file names and links." : "Pick another list, or add a link."}</p></div>`;
     return;
   }
   empty.className = "empty";
   empty.innerHTML = `<div class="empty__card">
-      <div class="strip empty__strip" aria-hidden="true">${[3, 5, 2, 6, 4, 3, 5, 2].map((w, i) => `<span class="band" style="flex:${w} 1 0"><i style="width:${[100, 100, 70, 40, 100, 20, 0, 0][i]}%"></i></span>`).join("")}</div>
-      <h3>Your downloads land here</h3>
-      <p>Every file comes down over up to 32 connections at once, and anything that stops picks up where it left off.</p>
-      <div class="empty__ways">
-        <div class="empty__way">${icon("i-plus")}<b>Paste a link</b>Press Ctrl+V anywhere in this window.</div>
-        <div class="empty__way">${icon("i-down")}<b>Drop it in</b>Drag a link from your browser onto this window.</div>
-        <div class="empty__way">${icon("i-grab")}<b>Grab a page</b>Find every file a page links to.</div>
+      <span class="empty__icon">${icon("i-down")}</span>
+      <h3>No downloads yet</h3>
+      <p>Press Ctrl+V to paste a link, or drag one here from your browser.</p>
+      <div class="empty__acts">
+        <button class="btn btn--primary" data-go="add">${icon("i-plus")}Add link</button>
+        <button class="btn" data-go="grab">${icon("i-grab")}Grab files from a page</button>
       </div>
-      <p style="margin-top:20px"><button class="btn btn--primary" data-go="add">${icon("i-plus")}Add a link</button></p>
     </div>`;
 }
 
@@ -446,7 +458,7 @@ function buildRail() {
     const dot = q.running ? "is-running" : q.schedule_enabled ? "is-scheduled" : "";
     const sched = q.schedule_enabled ? ` · starts ${q.start_time}` : "";
     return `<div class="qrow" data-q="${q.id}">
-      <button class="rail__item" data-filter="queue:${q.id}" title="${esc(q.name)}${q.running ? ": running" : ""}${sched}"><span class="qdot ${dot}"></span><span>${esc(q.name)}</span><b>${q.count || ""}</b></button>
+      <button class="rail__item" data-filter="queue:${q.id}" title="${esc(q.name)}${q.running ? ": running" : ""}${sched}"><span class="qdot ${dot}"></span>${icon("i-queue", "ic qicon")}<span>${esc(q.name)}</span><b>${q.count || ""}</b></button>
       <button class="qrow__go ${q.running ? "is-running" : ""}" data-qgo="${q.id}" title="${q.running ? "Stop this queue" : "Start this queue"}">${icon(q.running ? "i-pause" : "i-play")}</button>
     </div>`;
   }).join("");
@@ -473,6 +485,7 @@ function renderCounts() {
 let labelSig = "";
 function renderLabel() {
   const box = $("#label");
+  if (isSimple()) { $("#app").classList.remove("has-sel"); if (labelSig) { labelSig = ""; box.innerHTML = ""; } return; }
   let ids = Array.from(S.sel).filter((id) => S.items.has(id));
   if (!ids.length && S.autoPick) { const pick = autoPick(); if (pick) { S.sel = new Set([pick]); S.anchor = pick; ids = [pick]; markRows(); } }
   $("#app").classList.toggle("has-sel", ids.length > 0);
@@ -503,8 +516,8 @@ function renderOverview(box) {
   if (labelSig === sig) return;
   labelSig = sig;
   box.innerHTML = `<div class="label__none">
-      <h3>Nothing selected</h3>
-      <p>Pick a download to see its connections, its route and everything about it.</p>
+      <h3>No download selected</h3>
+      <p>Select one to see its details.</p>
       <div class="shortcuts">
         <div><span>Add a link</span><kbd>Ctrl N</kbd></div>
         <div><span>Paste a copied link</span><kbd>Ctrl V</kbd></div>
@@ -540,28 +553,26 @@ function renderMulti(box, ids) {
 }
 
 function labelHTML(it) {
-  const code = trackingCode(it.id);
-  const bars = Array.from(code.replace(/\W/g, "")).map((ch) => `<i class="${ch.charCodeAt(0) % 3 === 0 ? "w" : ""}"></i>`).join("");
   const done = it.status === "Completed";
   const running = it.status === "Downloading" || it.status === "Verifying" || it.status === "Queued";
   const primary = done
     ? `<button class="btn btn--primary" data-a="open">${icon("i-down")}Open file</button>`
     : running ? `<button class="btn" data-a="pause">${icon("i-pause")}Pause</button>`
     : `<button class="btn btn--primary" data-a="resume">${icon("i-play")}${it.status === "Error" ? "Try again" : "Resume"}</button>`;
-  const queues = [`<option value="">No queue: start now</option>`].concat(S.queues.map((q) => `<option value="${q.id}">${esc(q.name)}</option>`)).join("");
+  const queues = [`<option value="">None</option>`].concat(S.queues.map((q) => `<option value="${q.id}">${esc(q.name)}</option>`)).join("");
   return `<div class="label__inner">
     <button class="btn btn--icon label__close" data-a="close" aria-label="Close details">${icon("i-x")}</button>
-    <section class="paper" aria-label="Download label">
-      <h3 class="paper__name">${esc(nameOf(it))}</h3>
-      <div class="paper__host">${esc(host(it.page_url || it.url))} · ${esc(it.kind === "video" ? "Video" : it.category)}</div>
-      <div class="paper__figures">
-        <div class="paper__fig"><span data-f="l1"></span><b data-f="v1"></b></div>
-        <div class="paper__fig"><span data-f="l2"></span><b data-f="v2"></b></div>
-        <div class="paper__fig"><span data-f="l3"></span><b data-f="v3"></b></div>
+    <section class="sum" aria-label="Selected download">
+      <h3 class="sum__name">${esc(nameOf(it))}</h3>
+      <div class="sum__host">${esc(host(it.page_url || it.url))} · ${esc(it.kind === "video" ? "Video" : it.category)}</div>
+      <div class="sum__figs" data-f="figs">
+        <div class="sum__fig"><span data-f="l1"></span><b data-f="v1"></b></div>
+        <div class="sum__fig"><span data-f="l2"></span><b data-f="v2"></b></div>
+        <div class="sum__fig"><span data-f="l3"></span><b data-f="v3"></b></div>
       </div>
       <div class="strip" data-f="strip"></div>
-      <div class="paper__legend"><span data-f="leg1"></span><span data-f="leg2"></span><span class="paper__code" title="Tracking code"><span class="bars">${bars}</span>${code}</span></div>
-      ${it.error ? `<div class="paper__error">${icon("i-alert")}<span>${esc(it.error)}</span></div>` : ""}
+      <div class="sum__legend"><span data-f="leg1"></span><span data-f="leg2"></span></div>
+      ${it.error ? `<div class="infobar">${icon("i-alert")}<span>${esc(it.error)}</span></div>` : ""}
     </section>
     <div class="actions">
       ${primary}
@@ -569,7 +580,6 @@ function labelHTML(it) {
       ${!done && it.kind !== "video" ? `<button class="btn" data-a="refresh">${icon("i-link")}Refresh link</button>` : `<button class="btn" data-a="redownload">${icon("i-refresh")}Download again</button>`}
       <button class="btn" data-a="copy">${icon("i-copy")}Copy link</button>
     </div>
-    <section class="sect"><h4 class="sect__title">Route</h4><ol class="track" data-f="track"></ol></section>
     ${it.kind !== "video" && (it.segments || []).length > 1 ? `<section class="sect"><h4 class="sect__title"><span>Connections</span><span data-f="conncount"></span></h4><div class="conns" data-f="conns"></div></section>` : ""}
     ${!done && it.kind !== "video" ? `<section class="sect tune">
       <label class="field"><span class="field__label">Connections <output data-f="connout">${it.connections}</output></span><input type="range" min="1" max="32" value="${it.connections}" data-f="conn"></label>
@@ -580,11 +590,11 @@ function labelHTML(it) {
         <dt>Link</dt><dd><button class="link-btn" data-a="copy" title="${esc(it.url)}">${esc(it.url)}</button></dd>
         <dt>Saved to</dt><dd><button class="link-btn" data-a="folder" title="${esc(it.folder)}">${esc(it.folder)}</button></dd>
         <dt>Size</dt><dd data-f="bytes"></dd>
-        <dt>Resumes</dt><dd>${it.resumable ? "Yes: a stop loses nothing" : it.size > 0 || done ? "No: this server starts over" : "Not known yet"}</dd>
-        <dt>Queue</dt><dd><select data-f="queue" style="height:28px;max-width:100%">${queues}</select></dd>
+        <dt>Can resume</dt><dd>${it.resumable ? "Yes" : it.size > 0 || done ? "No" : "Not known yet"}</dd>
+        <dt>Queue</dt><dd><select data-f="queue">${queues}</select></dd>
         <dt>Added</dt><dd>${fullDate(it.created_at)}</dd>
         ${done ? `<dt>Finished</dt><dd>${fullDate(it.completed_at)}</dd>` : ""}
-        ${it.checksum ? `<dt>Checksum</dt><dd class="wrap num">${esc(it.checksum)}</dd>` : ""}
+        ${it.checksum ? (() => { const bad = it.status === "Error" && /checksum/i.test(it.error || ""); return `<dt>Checksum</dt><dd class="${bad ? "is-bad" : done ? "is-good" : ""}">${bad ? "Doesn't match" : done ? "Matches" : "Checked when done"}</dd><dt></dt><dd class="wrap">${esc(it.checksum)}</dd>`; })() : ""}
         ${it.has_auth ? `<dt>Login</dt><dd>Saved for this download</dd>` : ""}
       </dl>
     </section>
@@ -595,17 +605,23 @@ function labelHTML(it) {
 function updateLabel(box, it) {
   const f = (k) => box.querySelector(`[data-f="${k}"]`);
   const done = it.status === "Completed";
-  const paper = $(".paper", box);
-  paper.classList.toggle("is-error", it.status === "Error");
-  paper.classList.toggle("is-paused", it.status === "Paused" || it.status === "Queued");
+  const sum = $(".sum", box);
+  sum.classList.toggle("is-error", it.status === "Error");
+  sum.classList.toggle("is-paused", it.status === "Paused" || it.status === "Queued");
+  const retrying = stateClass(it).includes("is-retry");
+  sum.classList.toggle("is-live", it.status === "Downloading" || it.status === "Verifying");
+  sum.classList.toggle("is-retry", retrying);
+  box.querySelector(".conns")?.classList.toggle("is-retry", retrying);
   const figs = done ? [["Size", size(it.size)], ["Took", it.started_at ? eta((it.completed_at || 0) - (it.started_at || it.created_at)) : "—"], ["Finished", ago(it.completed_at)]]
     : it.status === "Downloading" ? [["Received", size(it.downloaded)], ["Speed", speed(it.speed)], ["Time left", eta(it.eta)]]
-    : [["Received", size(it.downloaded)], ["Of", size(it.size)], ["Done", it.size > 0 ? pctText(it) : "—"]];
+    : [["Received", size(it.downloaded)], ["Size", size(it.size)], ["Done", it.size > 0 ? pctText(it) : "—"]];
   figs.forEach(([l, v], i) => { setIf(f(`l${i + 1}`), l); setIf(f(`v${i + 1}`), v); });
+  const blank = !done && it.downloaded <= 0 && it.size <= 0 && it.status !== "Downloading";
+  f("figs").hidden = blank;
   drawStrip(f("strip"), it, 64);
   const segs = (it.segments || []).length;
-  setIf(f("leg1"), it.size > 0 ? `${pctText(it)} of ${size(it.size)}` : it.downloaded ? size(it.downloaded) : "Size not known yet");
-  setIf(f("leg2"), it.kind === "video" ? "video and audio" : segs > 1 ? `${segs} ranges` : it.resumable ? "1 range" : "one stream");
+  setIf(f("leg1"), it.size > 0 ? `${pctText(it)} of ${size(it.size)}` : it.downloaded ? `${size(it.downloaded)} received · size unknown` : "Nothing received yet · size unknown");
+  setIf(f("leg2"), it.kind === "video" ? "Video and audio" : segs > 1 ? `${segs} parts` : "");
   setIf(f("bytes"), it.size >= 0 ? `${it.size.toLocaleString()} bytes` : "Not known yet");
   const conns = f("conns");
   if (conns) {
@@ -625,32 +641,12 @@ function updateLabel(box, it) {
       if (b.textContent !== txt) b.textContent = txt;
       el.title = `Bytes ${s.toLocaleString()} to ${e.toLocaleString()}`;
     });
-    setIf(f("conncount"), it.status === "Downloading" ? `${it.active_connections || live} working` : `${list.length} ranges`);
+    setIf(f("conncount"), retrying ? `${it.active_connections || live} open, waiting for data` : it.status === "Downloading" ? `${it.active_connections || live} active` : `${list.length} parts`);
   }
   const q = f("queue");
   if (q && document.activeElement !== q) q.value = it.queue || "";
-  renderTrack(f("track"), it);
 }
 function setIf(el, text) { if (el && el.textContent !== text) el.textContent = text; }
-
-function renderTrack(ol, it) {
-  const st = it.status;
-  const steps = [];
-  const checked = it.size > 0 || it.downloaded > 0 || st === "Completed";
-  steps.push({ s: checked ? "done" : st === "Downloading" ? "now" : "", t: "Link checked",
-    d: it.size > 0 ? `${size(it.size)} · ${it.resumable ? "can resume" : "one stream"}` : it.kind === "video" ? "video page" : "size unknown" });
-  const connected = it.downloaded > 0 || st === "Completed";
-  steps.push({ s: connected ? "done" : "", t: it.kind === "video" ? "Formats chosen" : "Connections opened",
-    d: it.kind === "video" ? "best video and audio" : `up to ${it.connections}` });
-  const sumFailed = st === "Error" && /checksum/i.test(it.error || "");
-  const recvState = st === "Completed" || sumFailed ? "done" : st === "Downloading" && checked ? "now" : st === "Error" ? "bad" : connected ? "done" : "";
-  const recvText = st === "Downloading" ? `${pctText(it)} · ${speed(it.speed)}` : st === "Paused" ? `paused at ${pctText(it)}` : st === "Queued" ? (it.queue ? `waiting in ${queueName(it.queue)}` : "starting") : st === "Error" ? "see the problem above" : st === "Completed" ? size(it.size) : "";
-  steps.push({ s: recvState, t: st === "Paused" ? "Paused" : st === "Error" && !sumFailed ? "Stopped" : st === "Completed" || sumFailed ? "Received" : "Receiving", d: sumFailed ? size(it.size) : recvText });
-  if (it.checksum) steps.push({ s: sumFailed ? "bad" : st === "Verifying" ? "now" : st === "Completed" ? "done" : "", t: "Checksum", d: sumFailed ? "does not match" : st === "Completed" ? "matches" : (it.checksum.split(":")[0] || "sha256") });
-  steps.push({ s: st === "Completed" ? "done" : "", t: "Saved", d: st === "Completed" ? shortFolder(it.folder) : shortFolder(it.folder), time: st === "Completed" ? ago(it.completed_at) : "" });
-  const html = steps.map((x) => `<li class="${x.s ? "is-" + x.s : ""}"><span class="dot">${x.s === "done" ? icon("i-check") : x.s === "bad" ? icon("i-x") : ""}</span><div><b>${esc(x.t)}</b><small>${esc(x.d || "")}</small></div><time>${esc(x.time || "")}</time></li>`).join("");
-  if (ol._h !== html) { ol._h = html; ol.innerHTML = html; }
-}
 
 function wireLabel(box, it) {
   const id = it.id;
@@ -669,7 +665,7 @@ function wireLabel(box, it) {
 }
 
 // ------------------------------------------------------------------ actions
-const fail = (e) => toast({ kind: "bad", icon: "i-alert", title: "That did not work", text: e.message || String(e), ttl: 7000 });
+const fail = (e) => toast({ kind: "bad", icon: "i-alert", title: "That didn't work", text: e.message || String(e), ttl: 7000 });
 async function act(ids, action, arg) {
   try { await api("/api/action", { ids, action, arg }); } catch (e) { fail(e); }
 }
@@ -728,7 +724,7 @@ function askRefresh(it) {
   dlg.onclose = async () => {
     const url = $("#refresh-url").value.trim();
     if (dlg.returnValue !== "ok" || !url) return;
-    try { await api("/api/item", { id: it.id, url }); toast({ kind: "good", icon: "i-link", title: "Link updated", text: "The download carries on from where it stopped.", ttl: 5000 }); }
+    try { await api("/api/item", { id: it.id, url }); toast({ kind: "good", icon: "i-link", title: "Link updated", text: "", ttl: 5000 }); }
     catch (e) { fail(e); }
   };
 }
@@ -785,6 +781,7 @@ function rowMenu(id, x, y) {
   const running = ["Downloading", "Verifying", "Queued"].includes(it.status);
   const items = [];
   if (!many && it.status === "Completed") items.push({ icon: "i-down", text: "Open file", kbd: "Enter", run: () => itemAction(id, "open") });
+  if (!many && it.status !== "Completed") items.push({ icon: "i-gauge", text: "Show progress", run: () => openProgress(id) });
   if (!many) items.push({ icon: "i-folder", text: "Show in folder", run: () => itemAction(id, "folder") });
   if (!many) items.push("-");
   if (many || it.status !== "Completed") {
@@ -796,7 +793,7 @@ function rowMenu(id, x, y) {
   items.push({ icon: "i-refresh", text: "Download again", run: () => act(ids, "redownload") });
   if (!many) items.push({ icon: "i-copy", text: "Copy link", run: () => itemAction(id, "copy") });
   items.push("-", { label: "Queue" });
-  items.push({ icon: "i-play", text: "Start now, outside a queue", run: () => act(ids, "queue", "") });
+  items.push({ icon: "i-play", text: "Start now", run: () => act(ids, "queue", "") });
   for (const q of S.queues) items.push({ icon: "i-queue", text: `Move to ${q.name}`, disabled: !many && it.queue === q.id, run: () => act(ids, "queue", q.id) });
   if (!many && it.queue) {
     items.push({ icon: "i-chevd", text: "Move up in queue", run: () => act(ids, "up") });
@@ -870,6 +867,14 @@ async function openAdd(opts = {}) {
   };
 }
 
+/* The progress window: a native popup in the desktop app, a small browser window otherwise. */
+function openProgress(id, win) {
+  if (S.popups) { api("/api/popup", { kind: "progress", id }).catch(fail); return; }
+  const url = `popup.html?t=${encodeURIComponent(TOKEN)}#progress=${id}`;
+  if (win && !win.closed) { win.location.href = url; win.name = `dg-${id}`; return; }
+  window.open(url, `dg-${id}`, "popup,width=560,height=404");
+}
+
 function fitTextarea(ta) { ta.style.height = "auto"; ta.style.height = `${Math.min(160, Math.max(40, ta.scrollHeight + 2))}px`; }
 function paintRange(input, outSel) {
   const min = Number(input.min || 0), max = Number(input.max || 100);
@@ -885,14 +890,14 @@ function probeNow() {
   if (!urls.length) { box.innerHTML = $("#add-url").value.trim() ? `<div class="probe__error">${icon("i-alert")}<span>That doesn't look like a link. It should start with http:// or https://.</span></div>` : ""; add.data = null; return; }
   if (urls.length > 1) {
     add.data = { many: urls };
-    box.innerHTML = `<div class="probe__list">${urls.slice(0, 200).map((u) => `<div>${esc(u)}</div>`).join("")}</div><p class="hint">${urls.length} links. Each one is checked when it starts; they go to their category folders.</p>`;
+    box.innerHTML = `<div class="probe__list">${urls.slice(0, 200).map((u) => `<div>${esc(u)}</div>`).join("")}</div><p class="hint">${urls.length} links</p>`;
     return;
   }
   const seq = ++add.probeSeq;
   box.innerHTML = `<div class="probe__loading"><div class="strip strip--flow"><span class="band"><i></i></span></div>Checking the link…</div>`;
   api("/api/probe", { url: urls[0], username: $("#add-user").value, password: $("#add-pass").value })
     .then((d) => { if (seq === add.probeSeq) showProbe(d); })
-    .catch((e) => { if (seq === add.probeSeq) { add.data = { url: urls[0], failed: true }; box.innerHTML = `<div class="probe__error">${icon("i-alert")}<span>${esc(e.message)}. You can still add it; DeskGet tries again when it starts.</span></div>`; } });
+    .catch((e) => { if (seq === add.probeSeq) { add.data = { url: urls[0], failed: true }; box.innerHTML = `<div class="probe__error">${icon("i-alert")}<span>${esc(e.message)}. You can still add it.</span></div>`; } });
 }
 
 function showProbe(d) {
@@ -912,7 +917,7 @@ function showProbe(d) {
     </div>`;
     $("#get-ff")?.addEventListener("click", () => { api("/api/tool", { name: "ffmpeg" }).then(() => toast({ kind: "good", icon: "i-down", title: "Getting ffmpeg", text: "About 90 MB. Progress is in Settings, Video.", ttl: 5000 })).catch(fail); });
   } else {
-    const resumable = d.resumable ? `<span class="tag tag--good">${icon("i-check")}Can resume</span>` : d.size >= 0 ? `<span class="tag tag--warn">One stream: a stop starts over</span>` : "";
+    const resumable = d.resumable ? `<span class="tag tag--good">${icon("i-check")}Can resume</span>` : d.size >= 0 ? `<span class="tag tag--warn">Can't resume</span>` : "";
     const dup = d.duplicate ? `<span class="tag tag--warn">${icon("i-alert")}Already in your list (${esc(d.duplicate.status.toLowerCase())})</span>` : "";
     const page = d.is_page ? `<span class="tag tag--warn">This is a web page. <button type="button" class="linkish" id="probe-grab">Grab its files instead</button></span>` : "";
     box.innerHTML = `<div class="probe__card">
@@ -951,12 +956,20 @@ async function submitAdd(start) {
   if (add.offer) { body.referer = add.offer.referer; body.cookies = add.offer.cookies; body.headers = add.offer.headers; if (add.offer.kind === "video" && !body.kind) body.kind = "video"; }
   const btn = start === "later" ? $("#add-later") : $("#add-start");
   btn.disabled = true;
+  // Outside the desktop app the progress window is a browser popup: open it now, while the click
+  // still counts as the user's, and point it at the download once the core has its id.
+  const pre = start === "now" && urls.length === 1 && !S.popups && S.settings.show_progress_window !== false
+    ? window.open("about:blank", "", "popup,width=560,height=404") : null;
   try {
     const r = await api("/api/add", body);
     $("#dlg-add").close();
-    if (r.ids && r.ids.length === 1) select(r.ids[0], true, true);
-    if (start === "later") toast({ kind: "good", icon: "i-queue", title: urls.length > 1 ? `${urls.length} downloads queued` : "Added to the queue", text: `${queueName(body.queue)} starts it in turn`, ttl: 4000 });
-  } catch (e) { fail(e); }
+    if (r.ids && r.ids.length === 1) {
+      select(r.ids[0], true, true);
+      if (start === "now" && S.settings.show_progress_window !== false) openProgress(r.ids[0], pre);
+    }
+    else if (pre) pre.close();
+    if (start === "later") toast({ kind: "good", icon: "i-queue", title: urls.length > 1 ? `${urls.length} downloads queued` : "Added to the queue", text: queueName(body.queue), ttl: 4000 });
+  } catch (e) { if (pre) pre.close(); fail(e); }
   finally { btn.disabled = false; }
 }
 
@@ -974,7 +987,7 @@ async function runGrab() {
   const url = $("#grab-url").value.trim();
   if (!url) return;
   const list = $("#grab-list");
-  list.innerHTML = `<div class="searching"><div class="strip strip--flow"><span class="band"><i></i></span></div>Reading the page and checking each file…</div>`;
+  list.innerHTML = `<div class="searching"><div class="strip strip--flow"><span class="band"><i></i></span></div>Looking for files…</div>`;
   $("#grab-go").disabled = true;
   try {
     const r = await api("/api/grab", { url, depth: Number($("#grab-depth").value) });
@@ -994,7 +1007,7 @@ async function runGrab() {
       grab.files.filter((f) => f.category === c).forEach((f) => on ? grab.picked.add(f.url) : grab.picked.delete(f.url));
       drawGrab();
     }));
-    if (!r.files.length) list.innerHTML = `<div class="searching">No files found on ${r.pages > 1 ? `those ${r.pages} pages` : "that page"}. Some sites build their links with scripts; open the file's own link instead.</div>`;
+    if (!r.files.length) list.innerHTML = `<div class="searching">No files found on ${r.pages > 1 ? `those ${r.pages} pages` : "that page"}.</div>`;
     else drawGrab();
   } catch (e) {
     list.innerHTML = `<div class="probe__error" style="margin:12px">${icon("i-alert")}<span>${esc(e.message)}</span></div>`;
@@ -1089,28 +1102,31 @@ async function saveQueue() {
 // ------------------------------------------------------------------ settings
 const PANES = {
   general: () => `
-    <div class="pane"><h3>General</h3><p>How DeskGet looks and behaves on this computer.</p>
+    <div class="pane"><h3>General</h3>
       <div class="field-row"><span class="field__label">Appearance</span>
         <div class="seg" data-seg="theme">${[["system", "Match system"], ["dark", "Dark"], ["light", "Light"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${S.settings.theme === v ? "is-on" : ""}">${l}</button>`).join("")}</div></div>
-      ${tog("start_with_system", "Start with your computer", "DeskGet waits in the tray, ready for the browser and your queues' schedules.")}
-      ${tog("minimize_to_tray", "Keep running when the window closes", "Closing the window leaves downloads going; quit from the tray icon.")}
+      ${tog("start_with_system", "Start with your computer", "DeskGet starts in the tray.")}
+      ${tog("minimize_to_tray", "Keep running when the window closes", "Downloads continue in the tray. Quit from the tray icon.")}
       ${tog("resume_on_start", "Resume unfinished downloads when DeskGet starts", "")}
-      ${tog("clipboard_monitoring", "Offer copied links", "When you copy a link to a file or a video, DeskGet offers to download it.")}
-      ${tog("notify", "Show a note when a download finishes", "")}
+      ${tog("clipboard_monitoring", "Offer copied links", "When you copy a link to a file or video, DeskGet asks whether to download it.")}
+      ${tog("show_new_window", "Ask before a browser download starts", "A small window lets you rename the file, pick the folder, start now or save it for later.")}
+      ${tog("show_progress_window", "Show a progress window for each download", "")}
+      ${tog("show_complete_dialog", "Show a window when a download finishes", "With buttons to open the file or its folder.")}
+      ${tog("notify", "Notify me when a download finishes", "")}
       ${tog("sound", "Play a sound when a download finishes", "")}
     </div>`,
   saving: () => `
-    <div class="pane"><h3>Saving files</h3><p>Where finished files go.</p>
+    <div class="pane"><h3>Saving files</h3>
       <div class="field-row"><span class="field__label">Downloads folder</span>
         <div class="with-btn"><input type="text" data-set="default_folder" value="${esc(S.settings.default_folder)}" spellcheck="false">${native() ? `<button type="button" class="btn btn--quiet" data-browse="default_folder">${icon("i-folder")}Browse</button>` : ""}<button type="button" class="btn btn--quiet" data-openfolder>Open</button></div></div>
-      ${tog("folder_per_category", "Sort into a folder per category", "Video, Music, Documents, Programs, Compressed, Images and Other, inside the downloads folder.")}
+      ${tog("folder_per_category", "Sort into a folder per category", "Video, Music, Documents, Programs, Compressed, Images and Other.")}
       <div class="field-row"><span class="field__label">When a file with the same name exists</span>
         <div class="seg" data-seg="on_exists">${[["rename", "Keep both"], ["overwrite", "Replace it"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${S.settings.on_exists === v ? "is-on" : ""}">${l}</button>`).join("")}</div></div>
       <div class="field-row"><span class="field__label">A different folder for a category <i>(optional)</i></span>
         <div class="grid2" style="border:0;padding:4px 0 0">${S.cats.map((c) => `<label class="field"><span class="field__label">${c}</span><input type="text" data-catfolder="${c}" value="${esc((S.settings.category_folders || {})[c] || "")}" placeholder="Default" spellcheck="false"></label>`).join("")}</div></div>
     </div>`,
   connection: () => `
-    <div class="pane"><h3>Connection</h3><p>More connections fetch a file faster from most servers. A few servers limit them; DeskGet backs off by itself when one says so.</p>
+    <div class="pane"><h3>Connection</h3><p>More connections are faster on most servers. DeskGet uses fewer when a server asks it to.</p>
       <div class="grid2">
         <label class="field"><span class="field__label">Connections per download <output>${S.settings.max_connections}</output></span><input type="range" min="1" max="32" data-set="max_connections" data-num value="${S.settings.max_connections}"></label>
         <label class="field"><span class="field__label">Downloads at once <output>${S.settings.max_concurrent}</output></span><input type="range" min="1" max="12" data-set="max_concurrent" data-num value="${S.settings.max_concurrent}"></label>
@@ -1123,12 +1139,12 @@ const PANES = {
       <div class="field-row"><label class="field"><span class="field__label">Browser identity <i>(optional)</i></span><input type="text" data-set="user_agent" value="${esc(S.settings.user_agent)}" placeholder="Leave empty to look like Chrome" spellcheck="false"></label></div>
     </div>`,
   browser: () => `
-    <div class="pane"><h3>Browser</h3><p>The DeskGet extension for Chrome, Edge and Brave hands your downloads to DeskGet and finds videos as they play. If DeskGet can't take a download, the browser keeps it.</p>
-      <div class="status-line">${icon(S.env.host_installed ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.host_installed ? "DeskGet is ready for the browser" : "The browser link is set up the next time DeskGet starts"}</b><small>DeskGet registers itself with your browsers. No admin rights needed.</small></div></div>
+    <div class="pane"><h3>Browser</h3><p>The extension for Chrome, Edge and Brave sends your downloads to DeskGet and finds videos on the page.</p>
+      <div class="status-line">${icon(S.env.host_installed ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.host_installed ? "Ready for the browser" : "Set up the next time DeskGet starts"}</b><small>No admin rights needed.</small></div></div>
       <ol class="steps">
         <li>In Chrome or Edge, open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>) and turn on Developer mode.</li>
         <li>Choose Load unpacked and pick the folder this button opens: <button type="button" class="btn btn--quiet btn--small" data-extfolder>${icon("i-folder")}Show the extension folder</button></li>
-        <li>Pin DeskGet in the toolbar. Downloads now come here, with a confirm window first.</li>
+        <li>Pin DeskGet in the toolbar. DeskGet asks before it takes each download.</li>
       </ol>
       <div class="field-row" style="margin-top:12px"><label class="field"><span class="field__label">File types the browser hands over</span><textarea rows="3" data-set="browser_types" spellcheck="false">${esc(S.settings.browser_types)}</textarea></label></div>
       <div class="grid2">
@@ -1138,10 +1154,10 @@ const PANES = {
     </div>`,
   video: () => {
     const t = (S.stats.tools || {});
-    const tool = (name) => t[name] && t[name].state === "downloading" ? `<div class="strip"><span class="band" style="flex:1"><i style="width:${(t[name].progress * 100).toFixed(0)}%;background:var(--live)"></i></span></div>` : "";
+    const tool = (name) => t[name] && t[name].state === "downloading" ? `<div class="strip"><span class="band" style="flex:1"><i style="width:${(t[name].progress * 100).toFixed(0)}%;background:var(--bar)"></i></span></div>` : "";
     return `
-    <div class="pane"><h3>Video</h3><p>DeskGet saves video and audio from YouTube and over a thousand other sites with yt-dlp, built in.</p>
-      <div class="status-line">${icon(S.env.video ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.video ? `Video support ${esc(S.env.ytdlp)}` : "Video support is missing from this build"}</b><small>Sites change often. Update when a video stops working.</small></div>${tool("ytdlp")}<button type="button" class="btn btn--quiet btn--small" data-tool="ytdlp">${icon("i-refresh")}Update</button></div>
+    <div class="pane"><h3>Video</h3><p>Save video and audio from YouTube and over a thousand other sites. Uses yt-dlp.</p>
+      <div class="status-line">${icon(S.env.video ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.video ? `Video support ${esc(S.env.ytdlp)}` : "Video support is missing from this build"}</b><small>Update if a video stops working.</small></div>${tool("ytdlp")}<button type="button" class="btn btn--quiet btn--small" data-tool="ytdlp">${icon("i-refresh")}Update</button></div>
       <div class="status-line">${icon(S.env.ffmpeg ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.ffmpeg ? "ffmpeg is ready" : "ffmpeg is not installed"}</b><small>${S.env.ffmpeg ? "HD and 4K video is joined with its sound." : S.env.platform === "win32" ? "Needed above 720p, where sites send picture and sound apart. About 90 MB." : "Needed above 720p. Install it with Homebrew: brew install ffmpeg"}</small></div>${tool("ffmpeg")}${!S.env.ffmpeg && S.env.platform === "win32" ? `<button type="button" class="btn btn--quiet btn--small" data-tool="ffmpeg">${icon("i-down")}Get ffmpeg</button>` : ""}</div>
       <div class="field-row"><span class="field__label">Quality to pick first</span>
         <div class="seg" data-seg="video_quality">${[["best", "Best"], ["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["audio", "Audio"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${S.settings.video_quality === v ? "is-on" : ""}">${l}</button>`).join("")}</div></div>
@@ -1149,9 +1165,9 @@ const PANES = {
   },
   about: () => `
     <div class="pane">
-      <div class="about"><img src="icon-128.png" alt=""><div><h3>DeskGet</h3><p>Version ${esc(S.env.version)} · free and open source</p></div></div>
-      <p>DeskGet fetches each file over many connections at once, moves idle connections onto the slowest part, and saves its progress every two seconds, so a dropped connection or a restart never costs you what you already have.</p>
-      <p style="margin-top:12px">Part of the MyMacLab apps by ChromaDiv. <button type="button" class="linkish" data-url="https://mymaclab.com/deskget/">mymaclab.com</button> · <button type="button" class="linkish" data-url="https://github.com/ChromaDiv/deskget">Source on GitHub</button> · <button type="button" class="linkish" data-url="https://github.com/ChromaDiv/deskget/issues">Report a problem</button></p>
+      <div class="about"><img class="about__dark" src="icon-128.png" alt=""><img class="about__light" src="icon-128-light.png" alt=""><div><h3>DeskGet</h3><p>Version ${esc(S.env.version)} · free and open source</p></div></div>
+      <p>Downloads files over many connections at once and resumes them after a dropped connection or a restart.</p>
+      <p style="margin-top:12px">Part of the MyMacLab apps. <button type="button" class="linkish" data-url="https://mymaclab.com/deskget/">mymaclab.com</button> · <button type="button" class="linkish" data-url="https://github.com/ChromaDiv/deskget">Source on GitHub</button> · <button type="button" class="linkish" data-url="https://github.com/ChromaDiv/deskget/issues">Report a problem</button></p>
       <p style="margin-top:12px" class="hint">Settings and the download list live in <code>${esc(S.env.home)}</code>.</p>
     </div>`,
 };
@@ -1196,7 +1212,7 @@ function renderSettings() {
   }));
   $("[data-openfolder]", box)?.addEventListener("click", () => api("/api/open-folder", {}).catch(fail));
   $("[data-extfolder]", box)?.addEventListener("click", () => api("/api/open-folder", { which: "extension" })
-    .then((r) => { copyText(r.path); toast({ kind: "good", icon: "i-folder", title: "Extension folder opened", text: "Its path is on the clipboard for the Load unpacked dialog.", ttl: 6000 }); }).catch(fail));
+    .then((r) => { copyText(r.path); toast({ kind: "good", icon: "i-folder", title: "Extension folder opened", text: "Its path is copied, ready for Load unpacked.", ttl: 6000 }); }).catch(fail));
   $$("[data-tool]", box).forEach((b) => b.addEventListener("click", () => {
     b.disabled = true;
     api("/api/tool", { name: b.dataset.tool }).then(() => setTimeout(renderSettings, 400)).catch((e) => { b.disabled = false; fail(e); });
@@ -1224,11 +1240,25 @@ function applyTheme() {
   renderLimiter();
 }
 darkQuery.addEventListener("change", applyTheme);
+
+function setView(v) {
+  v = v === "full" ? "full" : "simple";
+  document.documentElement.dataset.view = v;
+  try { localStorage.setItem("deskget-view", v); } catch (_) {}
+  markView();
+  for (const el of rows.values()) el._.sig = {};
+  labelSig = ""; graphSig = ""; lastFoot = "";
+  schedule(true);
+}
+function markView() {
+  const v = isSimple() ? "simple" : "full";
+  $$("#view-switch [data-view]").forEach((b) => { const on = b.dataset.view === v; b.classList.toggle("is-on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+}
 function renderLimiter() {
   const b = $("#btn-limiter");
   b.setAttribute("aria-checked", S.settings.speed_limiter_on ? "true" : "false");
   $("#limiter-value").textContent = speed(S.settings.global_speed_limit).replace("—", "off");
-  b.title = S.settings.speed_limiter_on ? `All downloads together stay under ${speed(S.settings.global_speed_limit)}. Click to lift the limit.` : `Click to keep all downloads under ${speed(S.settings.global_speed_limit)}. Change the limit in Settings, Connection.`;
+  b.title = S.settings.speed_limiter_on ? `Limited to ${speed(S.settings.global_speed_limit)} in total` : `Limit all downloads to ${speed(S.settings.global_speed_limit)}. Change it in Settings.`;
 }
 function renderAfter() { $(".foot__after").classList.toggle("is-set", $("#after-all").value !== "nothing"); }
 
@@ -1241,26 +1271,28 @@ function renderFoot() {
   if (t === lastFoot) return;
   lastFoot = t;
   $("#total-speed").textContent = st.speed > 0 ? speed(st.speed) : "0 B/s";
-  $("#total-active").textContent = active ? `${active} downloading${S.settings.speed_limiter_on ? " · limited" : ""}` : "Nothing downloading";
+  $("#total-active").textContent = active ? `${active} downloading${S.settings.speed_limiter_on ? " · limited" : ""}` : "Idle";
   const disk = $("#disk");
   if (st.disk_free >= 0) disk.innerHTML = `<span>${size(st.disk_free)} free</span>`;
   if ($("#after-all").value !== st.after_all && document.activeElement !== $("#after-all")) { $("#after-all").value = st.after_all || "nothing"; renderAfter(); }
 }
 let graphSig = "";
 function drawGraph(h) {
+  if (isSimple()) { graphSig = ""; return; }
+  $("#graph").style.visibility = h.some((v) => v > 0) && (S.stats.speed || 0) > 0 ? "visible" : "hidden";
   const sig = h.join(",") + document.documentElement.dataset.theme;
   if (sig === graphSig) return;
   graphSig = sig;
   const c = $("#graph"), dpr = devicePixelRatio || 1;
-  const W = Math.max(120, Math.round(c.getBoundingClientRect().width)), H = 40;
+  const W = Math.max(120, Math.round(c.getBoundingClientRect().width)), H = 24;
   if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
-  const max = Math.max(1024 * 64, ...h);
+  const max = Math.max(1024 * 64, ...h) * 1.3;
   const css = getComputedStyle(document.documentElement);
-  const live = document.documentElement.dataset.theme === "light" ? "#6f9e12" : (css.getPropertyValue("--live").trim() || "#dafa9c");
-  const line = css.getPropertyValue("--line-2").trim();
+  const live = css.getPropertyValue("--bar").trim() || "#c8f26b";
+  const line = css.getPropertyValue("--stroke-2").trim();
   g.strokeStyle = line; g.lineWidth = 1;
   g.beginPath(); g.moveTo(0, H - .5); g.lineTo(W, H - .5); g.stroke();
   if (!h.some((v) => v > 0)) return;
@@ -1268,7 +1300,7 @@ function drawGraph(h) {
   g.beginPath();
   h.forEach((v, i) => { const x = i * step, y = H - 2 - (v / max) * (H - 5); i ? g.lineTo(x, y) : g.moveTo(x, y); });
   g.lineTo(W, H); g.lineTo(0, H); g.closePath();
-  g.fillStyle = live + "33"; g.fill();
+  g.fillStyle = live + "1f"; g.fill();
   g.beginPath();
   h.forEach((v, i) => { const x = i * step, y = H - 2 - (v / max) * (H - 5); i ? g.lineTo(x, y) : g.moveTo(x, y); });
   g.strokeStyle = live; g.lineWidth = 1.5; g.stroke();
@@ -1281,7 +1313,7 @@ function toast({ kind = "good", icon: ic = "i-done", title, text = "", actions =
   const el = document.createElement("div");
   el.className = `toast toast--${kind}`;
   el.innerHTML = `<span class="toast__icon">${icon(ic)}</span><div class="toast__text"><b>${esc(title)}</b>${text ? `<span title="${esc(text)}">${esc(text)}</span>` : ""}</div><div class="toast__acts">${actions.map((a, i) => `<button class="btn btn--small ${i === 0 ? "btn--primary" : "btn--quiet"}" data-i="${i}">${esc(a[0])}</button>`).join("")}<button class="btn btn--icon btn--small" data-x aria-label="Dismiss">${icon("i-x")}</button></div>`;
-  const close = () => { el.classList.add("is-out"); setTimeout(() => el.remove(), 160); };
+  const close = () => { el.classList.add("is-out"); setTimeout(() => el.remove(), 90); };
   $$("[data-i]", el).forEach((b) => b.addEventListener("click", () => { actions[Number(b.dataset.i)][1](); close(); }));
   $("[data-x]", el).addEventListener("click", close);
   let timer = setTimeout(close, ttl);
@@ -1312,8 +1344,12 @@ function wire() {
   $("#btn-limiter").addEventListener("click", () => saveSetting({ speed_limiter_on: !S.settings.speed_limiter_on }));
   $("#after-all").addEventListener("change", (e) => { renderAfter(); api("/api/after-all", { action: e.target.value }).catch(fail); });
   $("#btn-new-queue").addEventListener("click", () => openQueue(null));
+  $("#btn-settings").addEventListener("click", () => openSettings());
+  $("#btn-delete").addEventListener("click", () => { const ids = Array.from(S.sel).filter((id) => S.items.has(id)); if (ids.length) askDelete(ids); });
+  $("#search-clear").addEventListener("click", () => { $("#search").value = ""; $("#search-clear").hidden = true; S.search = ""; schedule(true); $("#search").focus(); });
+  $("#view-switch").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
   let searchTimer;
-  $("#search").addEventListener("input", (e) => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { S.search = e.target.value; schedule(true); }, 80); });
+  $("#search").addEventListener("input", (e) => { $("#search-clear").hidden = !e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { S.search = e.target.value; schedule(true); }, 80); });
 
   $(".rail").addEventListener("click", (e) => {
     const go = e.target.closest("[data-qgo]");
@@ -1356,6 +1392,7 @@ function wire() {
       e.stopPropagation();
       const a = btn.dataset.act;
       if (a === "more") { const r = btn.getBoundingClientRect(); rowMenu(row.dataset.id, r.left - 180, r.bottom + 4); }
+      else if (a === "progress") openProgress(row.dataset.id);
       else itemAction(row.dataset.id, a);
       return;
     }
@@ -1367,10 +1404,11 @@ function wire() {
     const row = e.target.closest(".row");
     if (!row || e.target.closest("[data-act]")) return;
     const it = S.items.get(row.dataset.id);
-    itemAction(it.id, it.status === "Completed" ? "open" : "toggle");
+    if (it.status === "Completed") itemAction(it.id, "open");
+    else openProgress(it.id);              // as in classic download managers: its progress window
   });
   body.addEventListener("contextmenu", (e) => { const row = e.target.closest(".row"); if (!row) return; e.preventDefault(); rowMenu(row.dataset.id, e.clientX, e.clientY); });
-  $("#list").addEventListener("click", (e) => { if (e.target.closest("[data-go='add']")) openAdd(); else if (e.target === body) { S.sel.clear(); S.autoPick = false; labelSig = ""; schedule(true); } });
+  $("#list").addEventListener("click", (e) => { if (e.target.closest("[data-go='add']")) openAdd(); else if (e.target.closest("[data-go='grab']")) openGrab(); else if (e.target === body) { S.sel.clear(); S.autoPick = false; labelSig = ""; schedule(true); } });
 
   document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) closeMenu(); });
   document.addEventListener("contextmenu", (e) => { if (!e.target.closest("input, textarea")) e.preventDefault(); });

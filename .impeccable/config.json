@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "app/ui/index.html"
+        ],
+        "createdAt": "2026-12-11T21:46:27.144Z",
+        "reason": "Claude decided: the only looping animation is the indeterminate progress bar for downloads of unknown size (Windows ProgressBar convention); it reflects live state and stops under prefers-reduced-motion"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "app/ui/popup.html"
+        ],
+        "createdAt": "2026-12-11T22:46:33.325Z",
+        "reason": "User asked for an animated progress window that makes downloading feel fast; the loops (bar streaks, shine, falling drops) run only while bytes arrive, stop when paused, stalled or done, and stop under prefers-reduced-motion"
+      }
+    ]
+  }
+}

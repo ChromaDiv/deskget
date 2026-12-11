@@ -92,6 +92,7 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
 
     tray = None
     state = {"quitting": False}
+    popups: dict[tuple, object] = {}
 
     class JsApi:
         """Native dialogs the page asks for (pywebview exposes these as window.pywebview.api)."""
@@ -134,6 +135,11 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
                 tray.stop()
             except Exception:  # noqa: BLE001
                 pass
+        for win in list(popups.values()):
+            try:
+                win.destroy()
+            except Exception:  # noqa: BLE001
+                pass
         try:
             window.destroy()
         except Exception:  # noqa: BLE001
@@ -149,7 +155,57 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
         quit_app()
         return True
 
+    sizes = {"offer": (640, 420), "progress": (560, 404)}
+
+    class PopApi:
+        """What a popup window may ask of its own native window."""
+
+        def __init__(self):
+            self.win = None
+
+        def close(self):
+            if self.win is not None:
+                self.win.destroy()
+
+        def resize(self, w: int, h: int):
+            if self.win is not None:
+                self.win.resize(int(w), int(h))
+
+        def set_title(self, title: str):
+            if self.win is not None:
+                self.win.set_title(str(title)[:120])
+
+        def pick_folder(self, start: str = ""):
+            res = self.win.create_file_dialog(webview.FOLDER_DIALOG, directory=start or "")
+            return res[0] if res else ""
+
+    def open_popup(kind: str, pid: str):
+        key = (kind, pid)
+        if key in popups:
+            try:
+                popups[key].show()
+                popups[key].restore()
+                return
+            except Exception:  # noqa: BLE001 - it was closed; open a new one
+                popups.pop(key, None)
+        api_obj = PopApi()
+        w, h = sizes[kind]
+        url = srv.url().replace("/?", "/popup.html?", 1) + f"#{kind}={pid}"
+        win = webview.create_window(
+            "New download" if kind == "offer" else "DeskGet", url, width=w, height=h,
+            resizable=kind == "progress", min_size=(480, 340), on_top=kind == "offer",
+            background_color="#1d1e1f", js_api=api_obj, text_select=False)
+        api_obj.win = win
+        popups[key] = win
+
+        def closed():
+            popups.pop(key, None)
+            if kind == "offer":
+                app.offer_done(pid)   # closed without an answer: the link is dropped
+        win.events.closed += closed
+
     app.on_show_window = show
+    app.on_popup = open_popup
     app.on_quit = quit_app
     window.events.closing += on_closing
     if hidden:

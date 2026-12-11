@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/window-dark.png" alt="DeskGet's window: downloads in a list, each with a bar split into its connections, and the selected download's label with its route and per-connection progress" width="100%">
+<img src="docs/images/window-dark.png" alt="DeskGet's window in Full view: downloads in a list, each with a bar split into its connections, and the selected download's details with per-connection progress" width="100%">
 
 # DeskGet
 
@@ -26,7 +26,8 @@ Every file over up to 32 connections at once, and anything that stops picks up w
 - **⚡ Faster than the browser.** A browser fetches a file over one connection. DeskGet splits it across many, and when one connection finishes its piece it takes half of the slowest piece left, so the last minute doesn't crawl.
 - **🔁 Nothing is lost.** Progress is saved every two seconds. A dropped connection, a sleeping laptop or an expired link costs you nothing: resume, or paste a fresh link to the same file.
 - **🎬 Video too.** Save video and audio from YouTube and over a thousand other sites, choosing the quality, up to 4K.
-- **🧭 You can see it working.** Each download's bar is split into its connections, and the label beside the list shows every connection's progress and the route from link to saved file.
+- **🪟 A window for every download.** A link from your browser opens a small New download window to rename it, pick its folder and start it now or later. Once it starts, a progress window shows the speed, time left and every connection; double-click the download to open it again.
+- **🧭 Simple or Full.** Simple view is a clean list with one bar per file. Full view splits each bar into its connections and shows every connection's progress beside the list.
 - **🆓 Free and open.** No account, no ads, no tracking.
 
 ### How much faster?
@@ -44,12 +45,16 @@ The gain is largest where each connection is slow: a distant server, a busy mirr
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/images/new-download.png" alt="The New download window: file name, size, whether it can resume, the link, category, folder and free space, with Start download and Download later"></td>
+    <td width="50%"><img src="docs/images/progress.png" alt="A download's progress window: 41 percent, 17.1 MB/s, time left, a bar split into its connections and the speed graph"></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/window-light.png" alt="DeskGet in the light theme"></td>
     <td width="50%"><img src="docs/images/add.png" alt="Adding a download: name, size and whether it can resume, checked before it starts"></td>
   </tr>
   <tr>
     <td><img src="docs/images/grab.png" alt="Grab files from a page, sorted by type with sizes"></td>
-    <td><img src="docs/images/settings.png" alt="Connection settings"></td>
+    <td><img src="docs/images/settings.png" alt="General settings, including the New download, progress and finished windows"></td>
   </tr>
 </table>
 

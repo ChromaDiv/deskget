@@ -58,46 +58,59 @@
 </svg>
 
 <div class="app" id="app">
-  <header class="bar">
+  <header class="top">
     <div class="brand">
-      <img class="brand__mark" src="icon-64.png" alt="" width="24" height="24">
-      <span class="brand__name">DeskGet</span>
+      <img class="brand__mark brand__mark--dark" src="icon-64.png" alt="" width="28" height="28">
+      <img class="brand__mark brand__mark--light" src="icon-64-light.png" alt="" width="28" height="28">
+      <span class="brand__text"><span class="brand__name">DeskGet</span><span class="brand__by">by MyMacLab</span></span>
     </div>
-    <button class="btn btn--primary" id="btn-add" title="Add a link (Ctrl+N)"><svg class="ic"><use href="#i-plus"/></svg>Add link</button>
     <label class="search">
       <svg class="ic"><use href="#i-search"/></svg>
-      <input id="search" type="search" placeholder="Search downloads" autocomplete="off" spellcheck="false">
+      <input id="search" type="text" placeholder="Search downloads" autocomplete="off" spellcheck="false">
+      <button class="search__clear" id="search-clear" type="button" aria-label="Clear search" hidden><svg class="ic"><use href="#i-x"/></svg></button>
       <kbd>Ctrl F</kbd>
     </label>
-    <div class="bar__group">
-      <button class="btn btn--ghost" id="btn-resume-all" title="Resume every stopped download"><svg class="ic"><use href="#i-play"/></svg>Resume all</button>
-      <button class="btn btn--ghost" id="btn-pause-all" title="Pause every download and stop the queues"><svg class="ic"><use href="#i-pause"/></svg>Pause all</button>
-    </div>
-    <button class="limiter" id="btn-limiter" role="switch" aria-checked="false" title="Speed limiter">
+  </header>
+
+  <div class="cmd" role="toolbar" aria-label="Commands">
+    <button class="btn btn--primary" id="btn-add" title="Add a link (Ctrl+N)"><svg class="ic"><use href="#i-plus"/></svg>Add link</button>
+    <span class="cmd__sep" aria-hidden="true"></span>
+    <button class="btn btn--subtle" id="btn-resume-all" title="Resume every stopped download"><svg class="ic"><use href="#i-play"/></svg><span>Resume all</span></button>
+    <button class="btn btn--subtle" id="btn-pause-all" title="Pause every download and stop the queues"><svg class="ic"><use href="#i-pause"/></svg><span>Pause all</span></button>
+    <button class="btn btn--subtle" id="btn-delete" title="Remove the selected downloads (Del)" disabled><svg class="ic"><use href="#i-trash"/></svg><span>Remove</span></button>
+    <span class="cmd__sep" aria-hidden="true"></span>
+    <button class="limiter" id="btn-limiter" role="switch" aria-checked="false" title="Speed limit">
       <svg class="ic"><use href="#i-gauge"/></svg>
       <span class="limiter__label">Limit</span>
       <span class="limiter__value" id="limiter-value">2 MB/s</span>
       <span class="switch" aria-hidden="true"><span></span></span>
     </button>
+    <span class="spacer"></span>
+    <div class="seg seg--view" id="view-switch" role="radiogroup" aria-label="View">
+      <button type="button" role="radio" data-view="simple" title="A plain list"><svg class="ic"><use href="#i-list"/></svg>Simple</button>
+      <button type="button" role="radio" data-view="full" title="List with details and connections"><svg class="ic"><use href="#i-panel"/></svg>Full</button>
+    </div>
     <button class="btn btn--icon" id="btn-menu" aria-haspopup="menu" title="More"><svg class="ic"><use href="#i-more"/></svg></button>
-  </header>
+  </div>
 
   <nav class="rail" aria-label="Filters">
     <div class="rail__group">
-      <h2 class="rail__title">Downloads</h2>
       <button class="rail__item is-on" data-filter="all"><svg class="ic"><use href="#i-list"/></svg><span>All</span><b data-count="all"></b></button>
       <button class="rail__item" data-filter="active"><svg class="ic"><use href="#i-down"/></svg><span>Downloading</span><b data-count="active"></b></button>
       <button class="rail__item" data-filter="unfinished"><svg class="ic"><use href="#i-half"/></svg><span>Unfinished</span><b data-count="unfinished"></b></button>
       <button class="rail__item" data-filter="completed"><svg class="ic"><use href="#i-done"/></svg><span>Finished</span><b data-count="completed"></b></button>
       <button class="rail__item" data-filter="failed"><svg class="ic"><use href="#i-stop"/></svg><span>Stopped</span><b data-count="failed"></b></button>
     </div>
-    <div class="rail__group">
+    <div class="rail__group rail__group--cats">
       <h2 class="rail__title">Categories</h2>
       <div id="rail-cats"></div>
     </div>
     <div class="rail__group">
       <h2 class="rail__title">Queues <button class="rail__add" id="btn-new-queue" title="New queue"><svg class="ic"><use href="#i-plus"/></svg></button></h2>
       <div id="rail-queues"></div>
+    </div>
+    <div class="rail__foot">
+      <button class="rail__item" id="btn-settings" title="Settings (Ctrl+,)"><svg class="ic"><use href="#i-gear"/></svg><span>Settings</span></button>
     </div>
   </nav>
 
@@ -138,7 +151,7 @@
 
 <div class="menu" id="menu" role="menu" hidden></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<div class="drop" id="drop" hidden><div class="drop__card"><svg class="ic"><use href="#i-down"/></svg><b>Drop to download</b><span>Links, or a text file of links</span></div></div>
+<div class="drop" id="drop" hidden><div class="drop__card"><svg class="ic"><use href="#i-down"/></svg><b>Drop to download</b><span>A link, or a text file of links</span></div></div>
 
 <!-- Add a link -->
 <dialog class="dlg dlg--add" id="dlg-add">
@@ -147,16 +160,16 @@
     <div class="dlg__body">
       <label class="field field--url">
         <span class="field__label">Link</span>
-        <textarea id="add-url" autofocus rows="1" placeholder="https://… (paste several links, one per line)" spellcheck="false" autocomplete="off"></textarea>
+        <textarea id="add-url" autofocus rows="1" placeholder="Paste a link, or several on separate lines" spellcheck="false" autocomplete="off"></textarea>
       </label>
       <p class="add__source" id="add-source" hidden></p>
       <div class="probe" id="probe" aria-live="polite"></div>
       <details class="more" id="add-more">
-        <summary>Connections, speed limit, checksum, login</summary>
+        <summary>More options</summary>
         <div class="more__grid">
           <label class="field"><span class="field__label">Connections <output id="add-conn-out">16</output></span><input type="range" id="add-conn" min="1" max="32" value="16"></label>
           <label class="field"><span class="field__label">Speed limit</span><span class="unit"><input type="number" id="add-limit" min="0" step="100" placeholder="No limit"><i>KB/s</i></span></label>
-          <label class="field field--wide"><span class="field__label">Checksum</span><input type="text" id="add-checksum" placeholder="sha256:… or md5:… (checked when the download ends)" spellcheck="false"></label>
+          <label class="field field--wide"><span class="field__label">Checksum</span><input type="text" id="add-checksum" placeholder="sha256:… or md5:…" spellcheck="false"></label>
           <label class="field"><span class="field__label">User name</span><input type="text" id="add-user" autocomplete="off" spellcheck="false"></label>
           <label class="field"><span class="field__label">Password</span><input type="password" id="add-pass" autocomplete="off"></label>
         </div>
@@ -206,7 +219,7 @@
         <span class="field__label">Pattern, or a list of links</span>
         <textarea id="batch-pattern" autofocus rows="4" spellcheck="false" placeholder="https://example.com/photos/img[001-120].jpg"></textarea>
       </label>
-      <p class="hint">[1-50] counts, [001-050] keeps the zeros, [a-z] runs letters, [0-100:5] counts in fives. Several ranges combine.</p>
+      <p class="hint">[1-50] numbers, [001-050] padded numbers, [a-z] letters, [0-100:5] steps of 5.</p>
       <div class="batch" id="batch-preview"></div>
     </div>
     <footer class="dlg__foot">
@@ -237,7 +250,7 @@
   <form method="dialog" class="dlg__form">
     <header class="dlg__head"><h2>Refresh the link</h2></header>
     <div class="dlg__body">
-      <p>Paste a fresh link to the same file. Everything already downloaded is kept; only the missing part is fetched.</p>
+      <p>Paste a new link to the same file. What has already downloaded is kept.</p>
       <label class="field"><span class="field__label">New link</span><input type="url" id="refresh-url" autofocus spellcheck="false"></label>
     </div>
     <footer class="dlg__foot"><button class="btn btn--quiet" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn--primary" value="ok">Use this link</button></footer>

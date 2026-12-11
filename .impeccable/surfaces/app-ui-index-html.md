@@ -10,23 +10,20 @@ related_targets: []
 Mode: Operate. Desktop app window (WebView2 / WKWebView), 940x600 minimum, 1320x840 default.
 Task: add a link, confirm a browser hand-off, watch progress, find a finished file, manage queues.
 Constraints: no build step, vanilla JS, system-native affordances, dark and light themes.
+Confirmed (user, 2026-12-11): system fonts (Segoe UI Variable / SF Pro); Simple mode = clean list (icon, name, one thin bar, size, speed, time left; no details panel, per-connection bars or graph; quieter sidebar); new installs open in Simple; Full mode is one toolbar switch away. Copy is plain and short; no metaphors.
 
 ## Direction contract
 
-THESIS: A download is a consignment in transit. The window is a dispatch desk where every file shows its route and its connections at work; it refuses the category's grey table with a thin green bar.
+THESIS: DeskGet as a first-party Windows 11 app: Mica-layered graphite, a NavigationView rail, a command bar, and a list that reads at a glance. It refuses both the grey IDM table and the previous dispatch-desk costume.
 
-OWN-WORLD: Near-black dispatch ground (#0e0f10) with a cooler rail; thermal-label off-white for the selected consignment's label in light parts; MyMacLab lime (#dafa9c) only on live transfers and things you can press; amber for retrying, a muted red for stopped. Manrope throughout, tabular figures for sizes, speeds and times; tracking codes and byte counts in a monospaced numeral face. Square-ish 8px corners, hairline rules, dense 44px rows.
+OWN-WORLD: Fluent 2 grammar: base layer #202020-ish graphite (Mica tone) under a raised content layer with a 1px stroke and 8px top-left corner; Segoe UI Variable (SF Pro on Mac) at Fluent's type ramp (12 caption, 14 body, 20 subtitle, 28 title); 4px controls, 8px cards and dialogs; accent = DeskGet lime (#c8f26b dark, deep olive on light), shared with MyMacLab; amber retrying, red stopped. Fluent-style 16px line icons.
 
-STORY: The user sees at once what is moving, how fast and when it lands; pastes a link and sees the file's name, size and resumability before starting; finds a finished file in one click; trusts that nothing stops without saying what to do next.
+STORY: Opening the app shows what is downloading, how fast and how long; Add link is the one filled button; clicking a row selects it, double-click opens; Full mode adds the details pane with per-connection bars for people who want to see the engine.
 
-FIRST VIEWPORT: Top bar: app mark, Add link (primary), search, Pause all / Resume all, speed-limiter switch, more menu. Left rail: Downloads filters with counts, Categories, Queues. Centre: the download list (icon, name, waybill strip, size, speed, time left, status). Right: the selected consignment's label: tracking timeline, connection bands at full size, details and actions. Footer strip: total speed with 90-second graph, free disk space, after-all action.
+FIRST VIEWPORT: Title row with app icon and name; command bar (Add link primary, Resume all, Pause all, Remove (selection-aware), separator, speed limit, Simple/Full switch, more); left NavigationView rail (All, Downloading, Finished, Stopped; Categories; Queues) with accent pill on the selected item; content layer holding the list. Full mode: details pane right. Status bar: total speed, free space, when-done.
 
-FORM: Waybill and parcel tracking, position 3 of my ordered list (departure board, loom warp, waybill, manifest, multitrack lanes, tank gauge, rail timetable). seed:fd28323cd3889eb7
+FORM: seed: none (pinned) — world: "make app look prettier wd new design language of windows while keeping in mind our other apps"; first surface: "we need to add a simpler mode that when selected it will give a cleaner look to our app", with the user's confirmed answers (2026-12-11): Simple = clean list (icon, name, one thin bar, size, speed, time left; no details panel, per-connection bars or graph; quieter sidebar), new installs open in Simple. The earlier roll's hand (seed:fd28323cd3889eb7, the dispatch-desk world) is set aside by this pin.
 
-Raises: from warm consumer app: the one bright colour is always something live or pressable. From gate board: a changed row moves in place and stays marked until seen. From transit diagram: focus the chosen consignment while the list keeps its context. From catalog sleeve: one plot (the speed graph) owns its field, unlabelled clutter removed.
-
-Signature move: the waybill strip. Each download's progress bar is drawn from its real segments: one band per connection range, filled to its position, live bands lit, stolen splits visible; the label panel shows the same strip large with per-connection rows.
-
-Motion: 150-220 ms state transitions; rows rerank in place (FLIP); band fill eases; completed rows hold a lime edge until selected. Reduced motion: no movement, instant state.
+Signature move: the per-connection segmented bar, kept only in Full mode and the details pane; Simple mode uses Fluent's 3px rounded progress bar. Motion: Fluent timings, 83-167 ms, nothing on load.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
