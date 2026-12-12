@@ -1,6 +1,6 @@
 # Icon provenance
 
-The DeskGet app icon is MyMacLab's own artwork, `packaging/icon-art.png` (1024 px, supplied by the project owner, 2026-12-11). Every other icon raster is built from it by `tools/make_icons.py`, which sets the artwork on an Apple-style rounded-square tile: dark graphite (`icon-*.png`, tray, installer, extension) and light (`icon-*-light.png`, shown in the window's light theme).
+The DeskGet app icon is MyMacLab's own artwork, `packaging/icon-art.png` (1024 px, supplied by the project owner, 2026-12-11). Every other icon raster is built from it by `tools/make_icons.py`, which sets the artwork on an Apple-style rounded-square tile: near-black (`icon-*.png`, tray, installer, extension) and white (`icon-*-light.png`, shown in the window's light theme), the same tiles as the other MyMacLab app icons.
 
 | Files | Source | Made with |
 |---|---|---|

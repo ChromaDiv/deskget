@@ -18,8 +18,9 @@ ART = Image.open(ROOT / "packaging" / "icon-art.png").convert("RGBA")
 S = 1024  # working size
 
 TILES = {  # top colour, bottom colour, edge highlight
-    "dark": ((52, 55, 61), (24, 25, 28), (255, 255, 255, 30)),
-    "light": ((226, 229, 224), (196, 200, 194), (0, 0, 0, 40)),
+    # The same near-black and white tiles macOS gives the other MyMacLab icons (DeskReach, DeskNotch...).
+    "dark": ((38, 38, 37), (19, 19, 19), (255, 255, 255, 30)),
+    "light": ((255, 255, 255), (246, 246, 244), (0, 0, 0, 40)),
 }
 
 
