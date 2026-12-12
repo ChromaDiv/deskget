@@ -147,8 +147,9 @@ def _make_handler(server: Server):
 
         def _post(self, path: str, d: dict):
             if path == "/api/probe":
+                cookies = d.get("cookies") if isinstance(d.get("cookies"), dict) else None
                 return app.probe_url(d.get("url", ""), d.get("headers") or None,
-                                     d.get("username", ""), d.get("password", ""))
+                                     d.get("username", ""), d.get("password", ""), cookies)
             if path == "/api/add":
                 return {"ids": app.add(d)}
             if path == "/api/action":

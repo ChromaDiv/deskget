@@ -200,7 +200,7 @@
     document.querySelectorAll("video, audio").forEach(function (media) {
       attach(media);
       // A new element with a src, or a src change, is a detection even
-      // before it plays (popup can list it; auto-download waits for play).
+      // before it plays, so the popup can list it.
       if (media.currentSrc || media.src) report(media, "scan");
       updateButton(media);
     });

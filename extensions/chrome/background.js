@@ -4,7 +4,8 @@
 // messaging host "com.desk.dm"). The browser's own download is paused, not cancelled, until
 // DeskGet confirms it has the link; if DeskGet cannot take it, the browser carries on.
 //
-// Also: finds videos as they play (badge + popup list + a button on the video), right-click
+// Also: finds videos as they play (badge + popup list + a button on the video; a video is sent
+// only when you press one of those, never by itself), right-click
 // "Download with DeskGet", and passes the site's cookies so downloads behind a login work.
 "use strict";
 
@@ -14,18 +15,14 @@ const DEFAULT_TYPES = "3gp 7z aac ace aif apk arj asf avi bin bz2 dmg exe flac g
 
 const state = {
   enabled: true,           // hand downloads to DeskGet
-  autoVideos: false,       // send playing videos without a click (off by default)
   lastError: "",
   config: { types: new Set(DEFAULT_TYPES.split(" ")), minBytes: 0, skip: [] },
   configAt: 0,
 };
 const videosByTab = new Map();   // tabId -> Map(key -> video)
-const autoSent = new Set();      // "tabId|key"
 
-chrome.storage.local.get({ deskgetEnabled: true, deskgetAutoVideos: false }, (r) => {
-  state.enabled = r.deskgetEnabled !== false;
-  state.autoVideos = r.deskgetAutoVideos === true;
-});
+chrome.storage.local.get({ deskgetEnabled: true }, (r) => { state.enabled = r.deskgetEnabled !== false; });
+chrome.storage.local.remove("deskgetAutoVideos");   // the old "send videos as they play" switch
 
 // ---------------------------------------------------------------- helper (native host)
 async function host(message) {
@@ -147,15 +144,8 @@ function sendVideo(video, source) {
     referrer: video.page_url || "", source: source || "video",
   });
 }
-async function detected(tabId, video, source) {
-  const key = storeVideo(tabId, video);
-  if (!key || !state.autoVideos || !video.is_playing) return;
-  const k = tabId + "|" + key;
-  if (autoSent.has(k)) return;
-  autoSent.add(k);
-  const res = await sendVideo(video, source || "video-auto");
-  if (!res.ok) notify("Video not sent to DeskGet", res.error);
-}
+// A video found on the page is only listed (badge, popup, the button on the video).
+function detected(tabId, video) { storeVideo(tabId, video); }
 
 try {
   chrome.webRequest.onBeforeRequest.addListener((d) => {
@@ -165,7 +155,7 @@ try {
       kind: "video", url: d.url, page_url: d.initiator || "", direct_url: d.url,
       title: decodeURIComponent(d.url.split("/").pop().split("?")[0] || "video"),
       duration: null, is_stream: stream, needs_yt_dlp: stream, is_playing: true,
-    }, "network");
+    });
   }, { urls: ["*://*/*.mp4*", "*://*/*.webm*", "*://*/*.mov*", "*://*/*.m3u8*", "*://*/*.mpd*"] });
 } catch (e) { /* webRequest unavailable: the content script still finds videos */ }
 
@@ -178,7 +168,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       send({ url: msg.url, filename: msg.filename || "", referrer: msg.referrer || "", source: msg.source || "popup" }).then(reply);
       return true;
     case "DDM_VIDEO_DETECTED":
-      if (msg.video) detected(tabId, msg.video, msg.source);
+      if (msg.video) detected(tabId, msg.video);
       reply({ ok: true });
       return false;
     case "DDM_VIDEO":
@@ -195,13 +185,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       return false;
     }
     case "DDM_GET_SETTINGS":
-      reply({ enabled: state.enabled, autoVideos: state.autoVideos });
+      reply({ enabled: state.enabled });
       return false;
     case "DDM_SET":
       if ("enabled" in msg) state.enabled = !!msg.enabled;
-      if ("autoVideos" in msg) state.autoVideos = !!msg.autoVideos;
-      chrome.storage.local.set({ deskgetEnabled: state.enabled, deskgetAutoVideos: state.autoVideos });
-      reply({ enabled: state.enabled, autoVideos: state.autoVideos });
+      chrome.storage.local.set({ deskgetEnabled: state.enabled });
+      reply({ enabled: state.enabled });
       return false;
     case "DDM_STATUS":
       host({ type: "ping" }).then((res) => {
@@ -214,10 +203,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 // ---------------------------------------------------------------- 4. tabs
-function forgetTab(tabId) {
-  videosByTab.delete(tabId);
-  for (const k of Array.from(autoSent)) if (k.startsWith(tabId + "|")) autoSent.delete(k);
-}
+function forgetTab(tabId) { videosByTab.delete(tabId); }
 chrome.tabs.onRemoved.addListener(forgetTab);
 chrome.tabs.onUpdated.addListener((tabId, info) => { if (info.status === "loading") { forgetTab(tabId); setBadge(tabId); } });
 

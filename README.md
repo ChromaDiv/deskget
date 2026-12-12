@@ -114,4 +114,4 @@ DeskGet has no account and sends nothing anywhere except the downloads you ask f
 
 ## 📜 License
 
-[MIT](LICENSE) © ChromaDiv. Video support uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) and, for joining HD video and sound, [FFmpeg](https://ffmpeg.org) (LGPL/GPL), downloaded separately.
+[MIT](LICENSE) © ChromaDiv. Video support uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) and its [challenge solver](https://github.com/yt-dlp/ejs) (Unlicense), for YouTube the [Deno](https://deno.com) runtime (MIT), and for joining HD video and sound [FFmpeg](https://ffmpeg.org) (LGPL/GPL); Deno and FFmpeg are downloaded separately, when first needed.

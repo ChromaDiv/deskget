@@ -186,7 +186,7 @@ class App:
 
     def environment(self) -> dict:
         return {"platform": system.sys.platform, "video": bool(video.ytdlp()),
-                "ytdlp": video.ytdlp_version(), "ffmpeg": bool(video.ffmpeg_path()),
+                "ytdlp": video.ytdlp_version(), "ffmpeg": bool(video.ffmpeg_path()), "jsrt": next(iter(video.js_runtimes()), ""),
                 "home": self.home, "inbox": self.inbox, "version": __version__,
                 "host_installed": _host_installed(),
                 "extension_dir": os.path.join(self.home, "browser-extension")}
@@ -203,13 +203,14 @@ class App:
         return it
 
     def probe_url(self, url: str, headers: Optional[dict] = None, username: str = "",
-                  password: str = "") -> dict:
+                  password: str = "", cookies: Optional[dict] = None) -> dict:
         url = (url or "").strip()
         if not URL_RE.match(url):
             raise ValueError("Enter a link that starts with http:// or https://")
         if video.is_video_page(url) or video.is_stream_url(url):
             if video.ytdlp():
-                info = video.probe(url, proxy=str(self.settings["proxy"] or ""))
+                self.ensure_js_runtime(url)
+                info = video.probe(url, proxy=str(self.settings["proxy"] or ""), cookies=cookies)
                 info["kind"] = "video"
                 info["folder"] = self.settings.folder_for("Video")
                 return info
@@ -433,7 +434,21 @@ class App:
 
     # -- video -----------------------------------------------------------------------------------
     def _run_video(self, item: DownloadItem, job) -> bool:
+        self.ensure_js_runtime(item.url)
         return video.run(item, job, proxy=str(self.settings["proxy"] or ""))
+
+    def ensure_js_runtime(self, url: str) -> None:
+        """YouTube needs a JavaScript runtime. Without one, fetch Deno now, once, and wait for it."""
+        if not video.needs_js_runtime(url):
+            return
+        if self.tools.get("deno", {}).get("state") == "downloading":
+            for _ in range(600):                       # another request is already fetching it
+                time.sleep(0.5)
+                if self.tools.get("deno", {}).get("state") != "downloading":
+                    break
+            return
+        self.tools["deno"] = {"state": "downloading", "progress": 0.0, "error": ""}
+        self._tool_thread("deno")
 
     # -- grabber and batch ------------------------------------------------------------------------
     def grab(self, url: str, depth: int = 0) -> dict:
@@ -534,7 +549,7 @@ class App:
 
     # -- tools -------------------------------------------------------------------------------------
     def get_tool(self, name: str) -> None:
-        if name not in ("ffmpeg", "ytdlp"):
+        if name not in ("ffmpeg", "ytdlp", "deno"):
             raise ValueError("Unknown tool")
         if self.tools.get(name, {}).get("state") == "downloading":
             return
@@ -544,10 +559,10 @@ class App:
         threading.Thread(target=self._tool_thread, args=(name,), daemon=True).start()
 
     def _tool_thread(self, name: str) -> None:
-        folder = os.path.join(self.home, "ffmpeg" if name == "ffmpeg" else "yt-dlp")
+        folder = os.path.join(self.home, {"ffmpeg": "ffmpeg", "deno": "deno"}.get(name, "yt-dlp"))
         os.makedirs(folder, exist_ok=True)
-        url = video.FFMPEG_WIN_URL if name == "ffmpeg" else video.YTDLP_URL
-        fname = "ffmpeg.zip" if name == "ffmpeg" else "yt-dlp.zip.new"
+        url = {"ffmpeg": video.FFMPEG_WIN_URL, "deno": video.deno_url()}.get(name, video.YTDLP_URL)
+        fname = {"ffmpeg": "ffmpeg.zip", "deno": "deno.zip"}.get(name, "yt-dlp.zip.new")
         item = DownloadItem(url=url, folder=folder, filename=fname, connections=8)
         for p in (item.dest_path, item.part_path, item.state_path):
             if os.path.exists(p):
@@ -571,6 +586,16 @@ class App:
                         if base in ("ffmpeg.exe", "ffprobe.exe"):
                             with z.open(member) as src, open(os.path.join(folder, base), "wb") as dst:
                                 shutil.copyfileobj(src, dst, 1024 * 1024)
+                os.remove(item.dest_path)
+            elif name == "deno":
+                exe = "deno.exe" if os.name == "nt" else "deno"
+                with zipfile.ZipFile(item.dest_path) as z:
+                    if exe not in z.namelist():
+                        raise RuntimeError("the download is not Deno")
+                    with z.open(exe) as src, open(os.path.join(folder, exe + ".new"), "wb") as dst:
+                        shutil.copyfileobj(src, dst, 1024 * 1024)
+                os.chmod(os.path.join(folder, exe + ".new"), 0o755)
+                os.replace(os.path.join(folder, exe + ".new"), os.path.join(folder, exe))
                 os.remove(item.dest_path)
             else:
                 with zipfile.ZipFile(item.dest_path) as z:

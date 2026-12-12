@@ -5,6 +5,9 @@
 * ``probe`` lists a video page's title, picture, length and qualities for the quality picker.
 * ``run`` downloads one video item with live progress, pause and cancel. Fragmented streams are
   fetched eight fragments at a time.
+* Both run yt-dlp in a separate worker process (``video_worker``). yt-dlp is pure Python and can
+  keep the interpreter busy for seconds at a time on YouTube's player code; inside the app's own
+  process that starves the window, which Windows then marks "Not responding".
 * ``update_ytdlp`` fetches the newest yt-dlp into the app folder; it is used ahead of the copy
   built into the app, because video sites change and yt-dlp keeps up with them.
 * ffmpeg joins separate video and audio into one file (needed above 720p on most sites). The app
@@ -123,7 +126,7 @@ def format_selector(quality: str, have_ffmpeg: bool) -> str:
     return f"b{cap}[acodec!=none][vcodec!=none]/b{cap}/b"
 
 
-def _base_opts(proxy: str = "", cookies_from: str = "") -> dict:
+def _base_opts(proxy: str = "", cookiefile: str = "") -> dict:
     opts = {
         "quiet": True, "no_warnings": True, "noprogress": True, "noplaylist": True,
         "socket_timeout": 20, "retries": 10, "fragment_retries": 10,
@@ -137,17 +140,34 @@ def _base_opts(proxy: str = "", cookies_from: str = "") -> dict:
         opts["ffmpeg_location"] = ff
     if proxy:
         opts["proxy"] = proxy
+    runtimes = js_runtimes()
+    if runtimes:
+        opts["js_runtimes"] = runtimes
+    # If the solver scripts built into the app are ever out of date, fetch current ones.
+    opts["remote_components"] = ["ejs:github"]
+    if cookiefile:
+        opts["cookiefile"] = cookiefile
     return opts
 
 
-def probe(url: str, proxy: str = "") -> dict:
+def _probe_here(url: str, proxy: str = "", cookies: Optional[dict] = None) -> dict:
     y = ytdlp()
     if not y:
         raise RuntimeError("Video support is not available")
-    opts = _base_opts(proxy)
+    jar = cookie_file(cookies or {}, url)
+    opts = _base_opts(proxy, jar)
     opts["skip_download"] = True
-    with y.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=False)
+    try:
+        with y.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except Exception as exc:  # noqa: BLE001 - shown to the user in plain words
+        raise RuntimeError(_friendly_video_error(str(exc).replace("ERROR: ", "").strip())) from None
+    finally:
+        if jar:
+            try:
+                os.remove(jar)
+            except OSError:
+                pass
     if info.get("_type") == "playlist" and info.get("entries"):
         first = next((e for e in info["entries"] if e), None)
         if first:
@@ -208,15 +228,16 @@ class _Stop(Exception):
     pass
 
 
-def run(item: DownloadItem, job, proxy: str = "") -> bool:
-    """Download one video item. ``job`` gives ``paused`` and ``cancelled`` events."""
+def _run_here(item: DownloadItem, job, proxy: str = "") -> bool:
+    """Download one video item in this process. ``job`` gives ``paused`` and ``cancelled`` events."""
     y = ytdlp()
     if not y:
         item.status = Status.ERROR
         item.error = "Video support is not available in this build"
         return False
     os.makedirs(item.folder, exist_ok=True)
-    opts = _base_opts(proxy)
+    jar = cookie_file(item.cookies, item.url)
+    opts = _base_opts(proxy, jar)
     have_ff = bool(ffmpeg_path())
     opts["format"] = item.video_format or format_selector("best", have_ff)
     title = os.path.splitext(item.filename)[0] if item.filename else "%(title).180B"
@@ -259,14 +280,26 @@ def run(item: DownloadItem, job, proxy: str = "") -> bool:
 
     opts["progress_hooks"] = [hook]
     final: Optional[str] = None
-    try:
+
+    def fetch():
         with y.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(item.url, download=True)
-            if info:
-                reqs = info.get("requested_downloads") or []
-                final = (reqs[0].get("filepath") if reqs else None) or ydl.prepare_filename(info)
-                if not item.filename or "%(" in item.filename:
-                    item.filename = os.path.basename(final)
+            return ydl, ydl.extract_info(item.url, download=True)
+
+    try:
+        try:
+            ydl, info = fetch()
+        except Exception as exc:  # noqa: BLE001
+            # The quality picked earlier may not be offered now (YouTube changes the list per
+            # request): take the best the page does offer instead of stopping.
+            if "requested format is not available" not in str(exc).lower():
+                raise
+            opts["format"] = "bv*+ba/b" if have_ff else "b/bv*"
+            ydl, info = fetch()
+        if info:
+            reqs = info.get("requested_downloads") or []
+            final = (reqs[0].get("filepath") if reqs else None) or ydl.prepare_filename(info)
+            if not item.filename or "%(" in item.filename:
+                item.filename = os.path.basename(final)
         if final and os.path.exists(final):
             item.filename = os.path.basename(final)
             item.size = item.downloaded = os.path.getsize(final)
@@ -274,8 +307,10 @@ def run(item: DownloadItem, job, proxy: str = "") -> bool:
         item.completed_at = time.time()
         item.speed, item.eta, item.active_connections = 0.0, -1, 0
         item.error = ""
+        _drop(jar)
         return True
     except _Stop:
+        _drop(jar)
         item.speed, item.eta, item.active_connections = 0.0, -1, 0
         if job.cancelled.is_set():
             item.status = Status.CANCELLED
@@ -284,6 +319,7 @@ def run(item: DownloadItem, job, proxy: str = "") -> bool:
             item.status = Status.PAUSED
         return False
     except Exception as exc:  # noqa: BLE001 - yt-dlp raises its own DownloadError and others
+        _drop(jar)
         if isinstance(exc, getattr(y.utils, "DownloadError", ())) and "_Stop" in repr(exc):
             item.status = Status.CANCELLED if job.cancelled.is_set() else Status.PAUSED
             return False
@@ -292,6 +328,14 @@ def run(item: DownloadItem, job, proxy: str = "") -> bool:
         item.error = _friendly_video_error(msg)
         item.speed, item.eta, item.active_connections = 0.0, -1, 0
         return False
+
+
+def _drop(path: str) -> None:
+    if path:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
 
 
 def _remove_parts(folder: str, since: float) -> None:
@@ -305,10 +349,18 @@ def _remove_parts(folder: str, since: float) -> None:
 
 def _friendly_video_error(msg: str) -> str:
     low = msg.lower()
+    if "confirm you" in low and "bot" in low:
+        return ("YouTube asked to confirm you're not a bot. Sign in to YouTube in your browser, "
+                "then send the video again from the DeskGet extension")
+    if "javascript runtime" in low or "challenge" in low or "n function" in low:
+        return "YouTube support isn't ready: in Settings, Video, press Get YouTube support"
     if "sign in" in low or "login" in low or "private" in low:
         return "The site needs you signed in to show this video"
     if "unsupported url" in low:
         return "This page has no video yt-dlp can read"
+    if "requested format is not available" in low or "only images are available" in low:
+        return ("The site offered no video to save. For YouTube: in Settings, Video, check that "
+                "YouTube support is ready, then try again")
     if "ffmpeg" in low:
         return "This quality needs ffmpeg: get it in Settings, Video, or pick 720p or lower"
     if "http error 403" in low:
@@ -317,5 +369,235 @@ def _friendly_video_error(msg: str) -> str:
 
 
 YTDLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
+
+# YouTube hides its video links behind JavaScript challenges. yt-dlp solves them with a JavaScript
+# runtime; Deno is the one it recommends. DeskGet uses Deno or Node if the computer has one, and
+# otherwise fetches Deno (about 40 MB) into its own folder the first time a YouTube video is asked for.
+_DENO_BASE = "https://github.com/denoland/deno/releases/latest/download/"
+
+
+def deno_url() -> str:
+    import platform
+    arm = platform.machine().lower() in ("arm64", "aarch64")
+    if sys.platform == "win32":
+        name = "deno-x86_64-pc-windows-msvc.zip"
+    elif sys.platform == "darwin":
+        name = "deno-aarch64-apple-darwin.zip" if arm else "deno-x86_64-apple-darwin.zip"
+    else:
+        name = "deno-aarch64-unknown-linux-gnu.zip" if arm else "deno-x86_64-unknown-linux-gnu.zip"
+    return _DENO_BASE + name
+
+
+def deno_path() -> str:
+    exe = "deno.exe" if os.name == "nt" else "deno"
+    local = os.path.join(app_dir(), "deno", exe)
+    if os.path.exists(local):
+        return local
+    return shutil.which("deno") or ""
+
+
+def js_runtimes() -> dict:
+    """The JavaScript runtimes yt-dlp may use, best first. Empty when the computer has none."""
+    out = {}
+    d = deno_path()
+    if d:
+        out["deno"] = {"path": d}
+    for name in ("node", "bun"):
+        p = shutil.which(name)
+        if p:
+            out[name] = {"path": p}
+    return out
+
+
+def needs_js_runtime(url: str) -> bool:
+    return _host_in(url, ("youtube.com", "youtu.be")) and not js_runtimes()
+
+
+def cookie_file(cookies: dict, url: str) -> str:
+    """Write the browser's cookies for this site as a Netscape cookie file yt-dlp can read.
+
+    The extension sends the cookies of the page the video is on, so a signed-in browser lets
+    yt-dlp past "confirm you're not a bot" and age checks. The caller deletes the file."""
+    import tempfile
+    from urllib.parse import urlparse
+    if not cookies:
+        return ""
+    host = (urlparse(url).hostname or "").lower()
+    if host.startswith("www.") or host.startswith("m."):
+        host = host.split(".", 1)[1]
+    if host == "youtu.be":
+        host = "youtube.com"
+    expires = int(time.time()) + 86400
+    lines = ["# Netscape HTTP Cookie File"]
+    for k, v in cookies.items():
+        k, v = str(k), str(v)
+        if not k or any(c in k + v for c in "\t\r\n"):
+            continue
+        lines.append("\t".join(["." + host, "TRUE", "/", "TRUE", str(expires), k, v]))
+    fd, path = tempfile.mkstemp(prefix="deskget-cookies-", suffix=".txt")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return path
 FFMPEG_WIN_URL = ("https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/"
                   "ffmpeg-master-latest-win64-gpl.zip")
+
+
+# ---------------------------------------------------------------- worker process
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROBE_TIMEOUT = 240           # seconds; fetching Deno on first use happens before this starts
+
+
+def _worker_cmd(folder: str) -> list[str]:
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--video-worker", folder]
+    return [sys.executable, os.path.join(ROOT, "run.py"), "--video-worker", folder]
+
+
+class _Worker:
+    """One yt-dlp job in its own process. Talks through files in a private temp folder, which
+    works the same in a windowed app, where there may be no usable stdout."""
+
+    def __init__(self, request: dict):
+        import json
+        import subprocess
+        import tempfile
+        self.dir = tempfile.mkdtemp(prefix="deskget-video-")
+        with open(os.path.join(self.dir, "request.json"), "w", encoding="utf-8") as f:
+            json.dump(request, f)
+        self.out = os.path.join(self.dir, "out.jsonl")
+        self.err = open(os.path.join(self.dir, "err.txt"), "w", encoding="utf-8")
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        self.proc = subprocess.Popen(_worker_cmd(self.dir), stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.DEVNULL, stderr=self.err, creationflags=flags)
+        self._pos = 0
+        self._buf = ""
+
+    def lines(self):
+        import json
+        try:
+            with open(self.out, encoding="utf-8") as f:
+                f.seek(self._pos)
+                chunk = f.read()
+                self._pos = f.tell()
+        except OSError:
+            return []
+        self._buf += chunk
+        *done, self._buf = self._buf.split("\n")
+        out = []
+        for line in done:
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+        return out
+
+    def stop(self) -> None:
+        open(os.path.join(self.dir, "stop"), "w").close()
+
+    def error_text(self) -> str:
+        try:
+            self.err.flush()
+            with open(os.path.join(self.dir, "err.txt"), encoding="utf-8", errors="replace") as f:
+                tail = f.read()[-400:].strip().splitlines()
+            return tail[-1] if tail else ""
+        except OSError:
+            return ""
+
+    def close(self) -> None:
+        if self.proc.poll() is None:
+            self.proc.kill()
+            try:
+                self.proc.wait(5)
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            self.err.close()
+        except OSError:
+            pass
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def probe(url: str, proxy: str = "", cookies: Optional[dict] = None) -> dict:
+    """Title, picture, length and qualities of a video page, read by yt-dlp in a worker."""
+    w = _Worker({"op": "probe", "url": url, "proxy": proxy, "cookies": cookies or {}})
+    try:
+        deadline = time.monotonic() + PROBE_TIMEOUT
+        while True:
+            for msg in w.lines():
+                if "result" in msg:
+                    return msg["result"]
+                if "error" in msg:
+                    raise RuntimeError(msg["error"])
+            if w.proc.poll() is not None:
+                for msg in w.lines():
+                    if "result" in msg:
+                        return msg["result"]
+                    if "error" in msg:
+                        raise RuntimeError(msg["error"])
+                raise RuntimeError("Video support stopped unexpectedly" + (f": {w.error_text()}" if w.error_text() else ""))
+            if time.monotonic() > deadline:
+                raise RuntimeError("The site took too long to answer. Try again.")
+            time.sleep(0.15)
+    finally:
+        w.close()
+
+
+def run(item: DownloadItem, job, proxy: str = "") -> bool:
+    """Download one video item through a worker, mirroring its progress onto ``item``."""
+    w = _Worker({"op": "run", "proxy": proxy, "item": {
+        "url": item.url, "folder": item.folder, "filename": item.filename,
+        "video_format": item.video_format, "cookies": item.cookies, "headers": item.headers}})
+    started = time.monotonic()
+    stop_sent = 0.0
+    item.speed, item.eta = 0.0, -1
+    try:
+        while True:
+            final = None
+            for msg in w.lines():
+                if "progress" in msg:
+                    p = msg["progress"]
+                    item.downloaded, item.size = p["downloaded"], p["size"]
+                    item.speed, item.eta = p["speed"], p["eta"]
+                    item.active_connections = p["connections"]
+                    if p.get("filename"):
+                        item.filename = p["filename"]
+                    job.manager._changed(item)
+                elif "final" in msg:
+                    final = msg["final"]
+            if final is None and w.proc.poll() is not None:
+                final = next((m["final"] for m in w.lines() if "final" in m), None)
+                if final is None:
+                    final = {"status": "error", "error": "Video support stopped unexpectedly"
+                             + (f": {w.error_text()}" if w.error_text() else "")}
+            if final is not None:
+                break
+            if (job.cancelled.is_set() or job.paused.is_set()) and not stop_sent:
+                w.stop()
+                stop_sent = time.monotonic()
+            if stop_sent and time.monotonic() - stop_sent > 10:
+                final = {"status": "stopped"}      # it didn't stop by itself: close() ends it
+                break
+            time.sleep(0.2)
+    finally:
+        w.close()
+    item.speed, item.eta, item.active_connections = 0.0, -1, 0
+    st = final.get("status")
+    if st == "completed":
+        if final.get("filename"):
+            item.filename = final["filename"]
+        if final.get("size", -1) >= 0:
+            item.size = item.downloaded = final["size"]
+        item.status = Status.COMPLETED
+        item.completed_at = time.time()
+        item.error = ""
+        return True
+    if st == "stopped" or job.cancelled.is_set() or job.paused.is_set():
+        if job.cancelled.is_set():
+            item.status = Status.CANCELLED
+            _remove_parts(item.folder, started)
+        else:
+            item.status = Status.PAUSED
+        return False
+    item.status = Status.ERROR
+    item.error = final.get("error") or "The video could not be saved"
+    return False

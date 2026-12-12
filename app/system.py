@@ -208,6 +208,42 @@ def set_start_with_system(on: bool) -> bool:
 
 # -- one instance --------------------------------------------------------------------------
 
+_LOCK = None   # held for the life of the app: the OS frees it when the process ends, even on a crash
+
+
+def single_instance_lock() -> bool:
+    """True when this is the only DeskGet using this data folder.
+
+    The ping in running_instance() can go unanswered while the app is busy; this lock cannot, so
+    a second copy never starts beside a slow first one and fights it over the same files."""
+    global _LOCK
+    if _LOCK is not None:
+        return True
+    import hashlib
+    key = hashlib.sha1(os.path.abspath(app_dir()).lower().encode()).hexdigest()[:16]
+    if os.name == "nt":
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        handle = k32.CreateMutexW(None, False, f"Local\\DeskGet-{key}")
+        if not handle:
+            return True                      # cannot tell: carry on as before
+        if ctypes.get_last_error() == 183:   # ERROR_ALREADY_EXISTS
+            k32.CloseHandle(ctypes.c_void_p(handle))
+            return False
+        _LOCK = handle
+        return True
+    import fcntl
+    f = open(os.path.join(app_dir(), "app.lock"), "a+")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return False
+    _LOCK = f
+    return True
+
+
 def instance_file() -> str:
     return os.path.join(app_dir(), "instance.json")
 
@@ -238,7 +274,7 @@ def running_instance() -> Optional[dict]:
     try:
         req = urllib.request.Request(f"http://127.0.0.1:{info['port']}/api/ping",
                                      headers={"X-DDM-Token": info["token"]})
-        with urllib.request.urlopen(req, timeout=2) as r:
+        with urllib.request.urlopen(req, timeout=4) as r:
             if r.status == 200:
                 return info
     except Exception:  # noqa: BLE001

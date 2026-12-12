@@ -21,7 +21,37 @@ from .server import UI_DIR, Server
 TITLE = "DeskGet"
 
 
+def _crash_log() -> None:
+    """Keep a record of crashes in the data folder (crash.log): a windowed app has no console."""
+    import faulthandler
+    import traceback
+    from .store import app_dir
+    path = os.path.join(app_dir(), "crash.log")
+    try:
+        if os.path.getsize(path) > 1024 * 1024:
+            os.replace(path, path + ".old")
+    except OSError:
+        pass
+    try:
+        f = open(path, "a", encoding="utf-8", buffering=1)
+    except OSError:
+        return
+    faulthandler.enable(f, all_threads=True)
+
+    def log(kind: str, exc: BaseException) -> None:
+        f.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} DeskGet {__version__} {kind}\n")
+        f.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+
+    sys.excepthook = lambda t, e, tb: log("error", e)
+    threading.excepthook = lambda a: log(f"error in {a.thread.name if a.thread else 'a thread'}", a.exc_value)
+
+
 def main(argv: list[str] | None = None) -> int:
+    args_in = argv if argv is not None else sys.argv[1:]
+    if args_in[:1] == ["--video-worker"] and len(args_in) > 1:
+        # A yt-dlp job started by the app: no window, no single-instance check.
+        from .video_worker import main as worker
+        return worker(args_in[1])
     p = argparse.ArgumentParser(prog="DeskGet")
     p.add_argument("--add-url", default="")
     p.add_argument("--background", action="store_true")
@@ -42,6 +72,22 @@ def main(argv: list[str] | None = None) -> int:
                 system.send_to_instance(running, "/api/external", {"url": args.add_url, "source": "command line"})
             else:
                 system.send_to_instance(running, "/api/show", {})
+            return 0
+
+    if not args.serve:
+        _crash_log()
+        if not system.single_instance_lock():
+            # Another DeskGet owns this data folder but did not answer quickly (it is busy).
+            # Hand over and leave; never run two copies on the same list and settings.
+            for _ in range(20):
+                running = system.running_instance()
+                if running:
+                    if args.add_url:
+                        system.send_to_instance(running, "/api/external", {"url": args.add_url, "source": "command line"})
+                    elif not args.background:
+                        system.send_to_instance(running, "/api/show", {})
+                    break
+                time.sleep(0.5)
             return 0
 
     app = App()
@@ -205,7 +251,19 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
         win.events.closed += closed
 
     app.on_show_window = show
-    app.on_popup = open_popup
+    # Opened on its own thread: the browser's hand-off gets its answer at once instead of waiting
+    # for the window, so a slow window never makes the browser helper think DeskGet is gone.
+    def open_popup_safely(kind: str, pid: str) -> None:
+        try:
+            open_popup(kind, pid)
+        except Exception:  # noqa: BLE001 - show the link in the main window instead
+            offer = app._pending.get(pid) if kind == "offer" else None
+            if offer:
+                app.emit("offer", offer=offer)
+            show()
+
+    app.on_popup = lambda kind, pid: threading.Thread(
+        target=open_popup_safely, args=(kind, pid), daemon=True, name="deskget-popup").start()
     app.on_quit = quit_app
     window.events.closing += on_closing
     if hidden:

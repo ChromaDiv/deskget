@@ -192,7 +192,7 @@ function onEvent(e) {
     case "grab": if (!$("#dlg-grab").open) openGrab(e.url); break;
     case "settings": S.settings = e.settings; applyTheme(); renderLimiter(); if ($("#dlg-settings").open) renderSettings(); break;
     case "tool": S.env = e.env; if ($("#dlg-settings").open) renderSettings();
-      if (e.tool.state === "done") toast({ kind: "good", icon: "i-done", title: e.name === "ffmpeg" ? "ffmpeg is ready" : "Video support updated", text: e.tool.note || "HD video can now be saved", ttl: 7000 });
+      if (e.tool.state === "done") toast({ kind: "good", icon: "i-done", title: { ffmpeg: "ffmpeg is ready", deno: "YouTube support is ready" }[e.name] || "Video support updated", text: e.tool.note || (e.name === "deno" ? "YouTube videos can now be saved" : "HD video can now be saved"), ttl: 7000 });
       if (e.tool.state === "error") toast({ kind: "bad", icon: "i-alert", title: "The download did not finish", text: e.tool.error, ttl: 9000 });
       break;
     case "all_done": {
@@ -895,7 +895,8 @@ function probeNow() {
   }
   const seq = ++add.probeSeq;
   box.innerHTML = `<div class="probe__loading"><div class="strip strip--flow"><span class="band"><i></i></span></div>Checking the link…</div>`;
-  api("/api/probe", { url: urls[0], username: $("#add-user").value, password: $("#add-pass").value })
+  api("/api/probe", { url: urls[0], username: $("#add-user").value, password: $("#add-pass").value,
+                      cookies: add.offer && add.offer.url === urls[0] ? add.offer.cookies : null })
     .then((d) => { if (seq === add.probeSeq) showProbe(d); })
     .catch((e) => { if (seq === add.probeSeq) { add.data = { url: urls[0], failed: true }; box.innerHTML = `<div class="probe__error">${icon("i-alert")}<span>${esc(e.message)}. You can still add it.</span></div>`; } });
 }
@@ -1158,6 +1159,7 @@ const PANES = {
     return `
     <div class="pane"><h3>Video</h3><p>Save video and audio from YouTube and over a thousand other sites. Uses yt-dlp.</p>
       <div class="status-line">${icon(S.env.video ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.video ? `Video support ${esc(S.env.ytdlp)}` : "Video support is missing from this build"}</b><small>Update if a video stops working.</small></div>${tool("ytdlp")}<button type="button" class="btn btn--quiet btn--small" data-tool="ytdlp">${icon("i-refresh")}Update</button></div>
+      <div class="status-line">${icon(S.env.jsrt ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.jsrt ? "YouTube support is ready" : "YouTube support is not set up"}</b><small>${S.env.jsrt ? `Uses ${S.env.jsrt === "deno" ? "Deno" : S.env.jsrt === "node" ? "Node.js" : "Bun"} to read YouTube's video links.` : "YouTube needs a small helper, Deno (about 40 MB). DeskGet gets it the first time you save a YouTube video, or now."}</small></div>${tool("deno")}${!S.env.jsrt ? `<button type="button" class="btn btn--quiet btn--small" data-tool="deno">${icon("i-down")}Get YouTube support</button>` : ""}</div>
       <div class="status-line">${icon(S.env.ffmpeg ? "i-done" : "i-alert")}<div class="grow"><b>${S.env.ffmpeg ? "ffmpeg is ready" : "ffmpeg is not installed"}</b><small>${S.env.ffmpeg ? "HD and 4K video is joined with its sound." : S.env.platform === "win32" ? "Needed above 720p, where sites send picture and sound apart. About 90 MB." : "Needed above 720p. Install it with Homebrew: brew install ffmpeg"}</small></div>${tool("ffmpeg")}${!S.env.ffmpeg && S.env.platform === "win32" ? `<button type="button" class="btn btn--quiet btn--small" data-tool="ffmpeg">${icon("i-down")}Get ffmpeg</button>` : ""}</div>
       <div class="field-row"><span class="field__label">Quality to pick first</span>
         <div class="seg" data-seg="video_quality">${[["best", "Best"], ["2160", "4K"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["audio", "Audio"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${S.settings.video_quality === v ? "is-on" : ""}">${l}</button>`).join("")}</div></div>

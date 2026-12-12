@@ -132,7 +132,7 @@ function startOffer(st, id) {
   form.addEventListener("submit", (e) => { e.preventDefault(); submitOffer("now"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") cancelOffer(); });
 
-  api("/api/probe", { url: offer.url, headers: offer.headers || null })
+  api("/api/probe", { url: offer.url, headers: offer.headers || null, cookies: offer.cookies || null })
     .then(showProbe)
     .catch((e) => { setTags([`<span class="tag tag--warn">${icon("i-alert")}${esc(e.message)}</span>`]); });
 }

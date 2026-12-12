@@ -1,6 +1,7 @@
 # DeskGet runtime
 requests>=2.32
 yt-dlp>=2026.12.6
+yt-dlp-ejs>=0.9   # YouTube challenge solver scripts, run by Deno or Node
 pywebview>=5.3
 pystray>=0.19
 pillow>=11

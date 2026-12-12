@@ -1,6 +1,6 @@
 ; DeskGet installer (Inno Setup 6). Installs for the current user: no admin rights needed.
 #ifndef AppVersion
-  #define AppVersion "2.1.1"
+  #define AppVersion "2.1.2"
 #endif
 
 [Setup]

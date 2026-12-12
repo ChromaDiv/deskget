@@ -26,7 +26,7 @@ import time
 import urllib.request
 import uuid
 
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 
@@ -82,7 +82,8 @@ def call(info: dict, path: str, payload: dict | None = None, timeout: float = 4)
 
 def running() -> dict | None:
     info = instance()
-    if info and call(info, "/api/ping", timeout=1.5) is not None:
+    # Patient: a busy DeskGet that answers late must not be taken for a closed one.
+    if info and call(info, "/api/ping", timeout=6) is not None:
         return info
     return None
 
@@ -184,7 +185,7 @@ def handle(msg: dict) -> dict:
     job = job_from(msg)
     info = running()
     if info:
-        res = call(info, "/api/external", job)
+        res = call(info, "/api/external", job, timeout=15)
         if res is not None and res.get("status") == "ok":
             log(f"sent to app: {url[:200]}")
             return {"status": "ok", "delivered": "app"}

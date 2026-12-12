@@ -1,4 +1,4 @@
-// DeskGet popup: helper status, the two switches, videos on this tab, and a paste box.
+// DeskGet popup: helper status, the download switch, videos on this tab, and a paste box.
 "use strict";
 const $ = (id) => document.getElementById(id);
 const say = (text, bad) => { $("result").textContent = text; $("result").className = "result" + (bad ? " bad" : ""); };
@@ -17,10 +17,9 @@ chrome.runtime.sendMessage({ type: "DDM_STATUS" }, (res) => {
 
 chrome.runtime.sendMessage({ type: "DDM_GET_SETTINGS" }, (res) => {
   if (!res) return;
-  $("enabled").checked = res.enabled; $("autoVideos").checked = res.autoVideos;
+  $("enabled").checked = res.enabled;
 });
 $("enabled").addEventListener("change", (e) => chrome.runtime.sendMessage({ type: "DDM_SET", enabled: e.target.checked }));
-$("autoVideos").addEventListener("change", (e) => chrome.runtime.sendMessage({ type: "DDM_SET", autoVideos: e.target.checked }));
 
 function kindOf(v) {
   if (v.kind === "video_page" || v.needs_yt_dlp) return "Streamed video";

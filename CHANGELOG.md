@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.2
+
+### Fixed
+- DeskGet's window could stop responding ("Not responding" on Windows) while it read or saved a YouTube video. yt-dlp now runs in a separate background process, so the window stays responsive however long a video takes, and Pause and Cancel stop it within a moment.
+- YouTube videos sent from the browser extension didn't download. YouTube now hides its video links behind JavaScript puzzles that yt-dlp solves with a JavaScript runtime. DeskGet uses Deno or Node.js if your computer has one; if not, it fetches Deno (about 40 MB) the first time you save a YouTube video. You can also get it now in Settings, Video. The solver scripts are built into the app.
+- Videos sent from the extension now carry your browser's sign-in for that site to yt-dlp, which gets past YouTube's "confirm you're not a bot" check and age-restricted videos. The cookies are kept in a temporary file only while the video is checked or saved.
+- "Requested format is not available" on YouTube: YouTube sent no video formats because the JavaScript runtime was missing (fixed above). If the quality you picked isn't offered when the download starts, DeskGet now takes the best one the page offers instead of stopping.
+- Pressing Download on a YouTube video could start a second copy of DeskGet beside a busy first one, and the two then fought over the same files and crashed. DeskGet now holds a lock, so only one copy ever runs; a second start hands its link to the first and closes. The browser helper also waits longer for a busy DeskGet before thinking it's closed, and the New download window opens without holding up the browser.
+- Crashes are now written to crash.log in DeskGet's data folder, so they can be looked into.
+- YouTube errors are explained in plain words, with what to do next.
+
+### Changed
+- The extension no longer has "Send videos as they play". A video goes to DeskGet only when you press Download on the video or in the extension's list.
+
 ## 2.1.1
 
 ### Fixed

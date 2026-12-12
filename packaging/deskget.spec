@@ -10,7 +10,7 @@ VERSION = open(ROOT + "/app/__init__.py").read().split('__version__ = "')[1].spl
 datas = [(ROOT + "/app/ui", "app/ui"), (ROOT + "/extensions/chrome", "extension")]
 binaries = []
 hidden = collect_submodules("app") + ["pystray._win32" if sys.platform == "win32" else "pystray._darwin"]
-for pkg in ("yt_dlp", "webview"):
+for pkg in ("yt_dlp", "yt_dlp_ejs", "webview"):
     d, b, h = collect_all(pkg)
     datas += d; binaries += b; hidden += h
 
