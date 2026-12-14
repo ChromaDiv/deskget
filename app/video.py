@@ -157,9 +157,18 @@ def _probe_here(url: str, proxy: str = "", cookies: Optional[dict] = None) -> di
     jar = cookie_file(cookies or {}, url)
     opts = _base_opts(proxy, jar)
     opts["skip_download"] = True
+    youtube = _host_in(url, ("youtube.com", "youtu.be"))
+    if youtube:
+        # The quality list comes from YouTube's DASH formats; its HLS list adds a second or two
+        # and nothing to pick from. Live streams have only HLS: asked again with it below.
+        opts["extractor_args"] = {"youtube": {"skip": ["hls"]}}
     try:
         with y.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)
+        if youtube and (info.get("is_live") or not any(f.get("height") for f in info.get("formats") or [])):
+            opts.pop("extractor_args", None)
+            with y.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
     except Exception as exc:  # noqa: BLE001 - shown to the user in plain words
         raise RuntimeError(_friendly_video_error(str(exc).replace("ERROR: ", "").strip())) from None
     finally:
