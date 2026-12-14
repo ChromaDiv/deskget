@@ -310,7 +310,10 @@ function take(it) {
   PG.it = it; PG.at = performance.now();
   if (it.speed > 0 || it.status !== "Downloading") PG.stallAt = Date.now();
   else if (!PG.stallAt) PG.stallAt = Date.now();
-  if (!prev || prev.status !== it.status) paint();
+  // Repaint when what the window shows changes, not only the status: a video stays
+  // "Downloading" while it goes from getting ready to receiving, and its size becomes known.
+  const look = (x) => `${stateOf(x).join("|")}|${x.size > 0}`;
+  if (!prev || look(prev) !== look(it)) paint();
   else paintFacts();
 }
 
@@ -473,7 +476,8 @@ function frame(now) {
     $(".bar__head").style.opacity = live && p < 99.9 ? "1" : "0";
     const whole = p >= 99.95 && it.status !== "Completed" ? "99.9" : p < 10 ? p.toFixed(1) : String(Math.floor(p));
     const pctEl = $("#pg-pct");
-    const pctHTML = it.size > 0 || it.status === "Completed" ? `${whole}<small>%</small>` : `${size(PG.shown)}`;
+    const prep = it.kind === "video" && it.status === "Downloading" && !(it.downloaded > 0);
+    const pctHTML = prep ? "" : it.size > 0 || it.status === "Completed" ? `${whole}<small>%</small>` : `${size(PG.shown)}`;
     if (pctEl.innerHTML !== pctHTML) pctEl.innerHTML = pctHTML;
 
     const sp = $("#pg-speed");
