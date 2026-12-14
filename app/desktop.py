@@ -97,6 +97,9 @@ def main(argv: list[str] | None = None) -> int:
 
     app = App()
     app.start()
+    if not args.serve:
+        from . import video
+        threading.Thread(target=video.warm, daemon=True, name="deskget-video-spare").start()
 
     if args.serve:
         host, _, port = args.serve.rpartition(":")

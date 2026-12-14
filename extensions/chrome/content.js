@@ -309,6 +309,12 @@
     if (!video) { if (btn) btn.style.display = "none"; return; }
     btn = ensureButton(media);
     var playing = !media.paused && !media.ended;
+    // A page video (YouTube and the like) is read by DeskGet's yt-dlp, which takes seconds: ask
+    // for its qualities as soon as it plays, so the menu has them when Download is pressed.
+    if (playing && video.needs_yt_dlp && video.kind === "video_page") {
+      try { chrome.runtime.sendMessage({ type: "DDM_PREFETCH", video: video }, function () { void chrome.runtime.lastError; }); }
+      catch (e) { /* extension reloaded */ }
+    }
     // Visible while playing (automatic); on hover when paused.
     btn.style.display = playing ? "inline-flex" : "none";
     btn.dataset.ddmPlaying = playing ? "1" : "";

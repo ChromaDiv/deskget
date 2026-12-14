@@ -112,3 +112,23 @@ def test_pause_stops_the_worker_quickly(tmp_path):
         assert result["ok"] is False and item.status == Status.PAUSED
     finally:
         srv.shutdown()
+
+
+def test_a_spare_worker_is_used_and_replaced(tmp_path):
+    video.warm()
+    try:
+        first = video._spare
+        assert first and first[1].poll() is None
+        try:
+            video.probe("http://127.0.0.1:9/nothing-here.mp4")
+        except RuntimeError:
+            pass
+        import time
+        for _ in range(50):                      # a new spare is started for the next job
+            if video._spare and video._spare is not first:
+                break
+            time.sleep(0.1)
+        assert video._spare and video._spare is not first
+    finally:
+        video.stop_spare()
+    assert video._spare is None

@@ -20,6 +20,7 @@ const state = {
   configAt: 0,
 };
 const videosByTab = new Map();   // tabId -> Map(key -> video)
+const prefetched = new Map();    // video page url -> when its qualities were asked for ahead
 
 chrome.storage.local.get({ deskgetEnabled: true }, (r) => { state.enabled = r.deskgetEnabled !== false; });
 chrome.storage.local.remove("deskgetAutoVideos");   // the old "send videos as they play" switch
@@ -188,6 +189,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       cookiesFor(v.url).then((cookies) => host({ type: "probe", url: v.url, cookies })).then((res) => {
         reply(res.ok ? { ok: true, probe: res.reply.probe } : { ok: false, error: res.error });
       });
+      return true;
+    }
+    case "DDM_PREFETCH": {
+      // A video started playing: have DeskGet read its qualities now, so the menu on the
+      // Download button opens with them at once. Once per video every 5 minutes; never starts DeskGet.
+      const v = msg.video;
+      if (!v || !v.url || (prefetched.get(v.url) || 0) > Date.now() - 5 * 60 * 1000) { reply({ ok: false }); return false; }
+      prefetched.set(v.url, Date.now());
+      if (prefetched.size > 50) prefetched.delete(prefetched.keys().next().value);
+      cookiesFor(v.url).then((cookies) => host({ type: "probe", url: v.url, cookies, ahead: true })).then(() => reply({ ok: true }));
       return true;
     }
     case "DDM_GET_VIDEOS": {

@@ -48,6 +48,7 @@ class App:
         self._keep_awake = system.KeepAwake()
         self.tools: dict[str, dict] = {}
         self._probes: dict[str, tuple] = {}     # video url -> (when, what yt-dlp said), 5 min
+        self._probing: dict[str, threading.Event] = {}   # video url -> done, while one runs
         self._pending: dict[str, dict] = {}     # browser links waiting for the user to answer
         self.on_popup = None                    # desktop shell: open a "new download" or progress window
         self.on_show_window: Optional[Callable[[], None]] = None
@@ -70,6 +71,7 @@ class App:
         threading.Thread(target=self._loop, daemon=True, name="deskget-core").start()
 
     def shutdown(self) -> None:
+        video.stop_spare()
         self._stop.set()
         self.manager.stop()
         self._keep_awake.set(False)
@@ -212,17 +214,36 @@ class App:
             if video.ytdlp():
                 # The browser's quality menu and then the New download window ask about the same
                 # video within moments: answer the second from the first.
-                hit = self._probes.get(url)
-                if hit and time.monotonic() - hit[0] < 300:
-                    return dict(hit[1])
-                self.ensure_js_runtime(url)
-                info = video.probe(url, proxy=str(self.settings["proxy"] or ""), cookies=cookies)
-                info["kind"] = "video"
-                info["folder"] = self.settings.folder_for("Video")
-                self._probes[url] = (time.monotonic(), dict(info))
-                while len(self._probes) > 20:
-                    self._probes.pop(next(iter(self._probes)))
-                return info
+                # One that is already running (the extension checks ahead while the video plays)
+                # is waited for, not started again.
+                with self._lock:
+                    hit = self._probes.get(url)
+                    if hit and time.monotonic() - hit[0] < 300:
+                        return dict(hit[1])
+                    running = self._probing.get(url)
+                    if running is None:
+                        self._probing[url] = threading.Event()
+                if running is not None:
+                    running.wait(240)
+                    hit = self._probes.get(url)
+                    if hit:
+                        return dict(hit[1])
+                    return self.probe_url(url, headers, username, password, cookies)   # it failed: try ourselves
+                try:
+                    self.ensure_js_runtime(url)
+                    info = video.probe(url, proxy=str(self.settings["proxy"] or ""), cookies=cookies)
+                    info["kind"] = "video"
+                    info["folder"] = self.settings.folder_for("Video")
+                    with self._lock:
+                        self._probes[url] = (time.monotonic(), dict(info))
+                        while len(self._probes) > 20:
+                            self._probes.pop(next(iter(self._probes)))
+                    return info
+                finally:
+                    with self._lock:
+                        done = self._probing.pop(url, None)
+                    if done:
+                        done.set()
         with make_session(str(self.settings["user_agent"] or ""), headers, None,
                           str(self.settings["proxy"] or ""), username, password, pool=1) as s:
             try:

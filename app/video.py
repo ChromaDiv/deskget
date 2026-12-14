@@ -465,24 +465,87 @@ def _worker_cmd(folder: str) -> list[str]:
     return [sys.executable, os.path.join(ROOT, "run.py"), "--video-worker", folder]
 
 
+def _spawn():
+    import subprocess
+    import tempfile
+    folder = tempfile.mkdtemp(prefix="deskget-video-")
+    err = open(os.path.join(folder, "err.txt"), "w", encoding="utf-8")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    proc = subprocess.Popen(_worker_cmd(folder), stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=err, creationflags=flags)
+    return folder, proc, err
+
+
+_spare = None             # (folder, proc, err): a worker started ahead, waiting for a job
+_spare_lock = threading.Lock()
+_spare_wanted = False
+
+
+def warm() -> None:
+    """Keep one worker started and waiting, so the next video check or download starts at once.
+    Called by the windowed app; tests and the server mode start workers only when needed."""
+    global _spare, _spare_wanted
+    _spare_wanted = True
+    with _spare_lock:
+        if _spare and _spare[1].poll() is None:
+            return
+        try:
+            _spare = _spawn()
+        except OSError:
+            _spare = None
+
+
+def _take_spare():
+    global _spare
+    with _spare_lock:
+        s, _spare = _spare, None
+    if s and s[1].poll() is None:
+        return s
+    if s:
+        _discard(s)
+    return None
+
+
+def _discard(s) -> None:
+    folder, proc, err = s
+    if proc.poll() is None:
+        open(os.path.join(folder, "quit"), "w").close()
+        try:
+            proc.wait(3)
+        except Exception:  # noqa: BLE001
+            proc.kill()
+    try:
+        err.close()
+    except OSError:
+        pass
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def stop_spare() -> None:
+    global _spare_wanted
+    _spare_wanted = False
+    s = _take_spare()
+    if s:
+        _discard(s)
+
+
 class _Worker:
     """One yt-dlp job in its own process. Talks through files in a private temp folder, which
     works the same in a windowed app, where there may be no usable stdout."""
 
     def __init__(self, request: dict):
         import json
-        import subprocess
-        import tempfile
-        self.dir = tempfile.mkdtemp(prefix="deskget-video-")
-        with open(os.path.join(self.dir, "request.json"), "w", encoding="utf-8") as f:
+        spare = _take_spare()
+        self.dir, self.proc, self.err = spare if spare else _spawn()
+        tmp = os.path.join(self.dir, "request.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(request, f)
+        os.replace(tmp, os.path.join(self.dir, "request.json"))   # whole, or not there at all
         self.out = os.path.join(self.dir, "out.jsonl")
-        self.err = open(os.path.join(self.dir, "err.txt"), "w", encoding="utf-8")
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
-        self.proc = subprocess.Popen(_worker_cmd(self.dir), stdin=subprocess.DEVNULL,
-                                     stdout=subprocess.DEVNULL, stderr=self.err, creationflags=flags)
         self._pos = 0
         self._buf = ""
+        if _spare_wanted:
+            threading.Thread(target=warm, daemon=True, name="deskget-video-spare").start()
 
     def lines(self):
         import json

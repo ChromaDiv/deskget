@@ -12,11 +12,23 @@ import threading
 import time
 
 
+IDLE_LIMIT = 30 * 60   # a spare worker nobody used in half an hour leaves
+
+
 def main(folder: str) -> int:
     from . import video
     from .models import DownloadItem
 
-    with open(os.path.join(folder, "request.json"), encoding="utf-8") as f:
+    # Load yt-dlp first, then wait for the job: the app keeps one worker started ahead like this,
+    # so a quality check begins at once instead of after the seconds a cold start takes.
+    video.ytdlp()
+    req_path = os.path.join(folder, "request.json")
+    started = time.monotonic()
+    while not os.path.exists(req_path):
+        if time.monotonic() - started > IDLE_LIMIT or os.path.exists(os.path.join(folder, "quit")):
+            return 0
+        time.sleep(0.03)
+    with open(req_path, encoding="utf-8") as f:
         req = json.load(f)
     out = open(os.path.join(folder, "out.jsonl"), "a", encoding="utf-8")
 

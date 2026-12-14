@@ -179,6 +179,8 @@ def probe(msg: dict) -> dict:
     if not isinstance(url, str) or not url.startswith(("http://", "https://")) or len(url) > 16384:
         return {"status": "error", "message": "That is not a video link"}
     info = running()
+    if not info and msg.get("ahead"):
+        return {"status": "error", "message": "DeskGet is not running"}   # never start it for that
     if not info:
         if not launch():
             return {"status": "error", "message": "DeskGet is not running and could not be started"}
