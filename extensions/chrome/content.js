@@ -65,9 +65,33 @@
     return srcs[0] || "";
   }
 
+  // YouTube: the button is always for the video the page is about, never an ad playing in the
+  // same player, and never the ad's length or title. Null when the page is no single video.
+  function youtubeVideo(media) {
+    var h = location.hostname.toLowerCase();
+    if (!(h === "youtube.com" || h.endsWith(".youtube.com"))) return undefined;
+    var id = "";
+    var m = location.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{6,})/);
+    if (m) id = m[1];
+    else if (location.pathname === "/watch") id = new URLSearchParams(location.search).get("v") || "";
+    if (!id) return null;
+    var player = media.closest(".html5-video-player");
+    var title = pageTitle().replace(/^\(\d+\)\s*/, "").replace(/\s*-\s*YouTube$/, "") || "YouTube video";
+    var url = "https://www.youtube.com/watch?v=" + id;
+    return {
+      kind: "video_page", url: url, page_url: url, direct_url: "",
+      title: title, duration: null, is_stream: true, needs_yt_dlp: true,
+      is_playing: !media.paused && !media.ended,
+      ad: !!(player && player.classList.contains("ad-showing")),
+      hostname: location.hostname
+    };
+  }
+
   // Build the video record for one media element, or null if it should
   // be skipped (too short / no usable source / no page video).
   function describe(media) {
+    var yt = youtubeVideo(media);
+    if (yt !== undefined) return yt;
     var srcs = collectSources(media);
     var direct = bestDirectSrc(srcs);
     var hasBlob = srcs.some(function (s) { return s.indexOf("blob:") === 0; });
@@ -154,8 +178,8 @@
     });
     btn.addEventListener("click", function (e) {
       e.preventDefault(); e.stopPropagation();
-      var video = describe(media);
-      if (video) send("DDM_VIDEO", { video: video, source: "video-button" });
+      if (menu && menu.dataset.for === btn.dataset.ddmId) { closeMenu(); return; }
+      openMenu(media, btn);
     });
     // On YouTube the video sits under the player's control layers, so a button beside the video
     // can be seen but not pressed. Put it on the player itself, above those layers.
@@ -164,6 +188,119 @@
     (wrap || document.body).appendChild(btn);
     buttons.set(media, btn);
     return btn;
+  }
+
+  // --- quality menu: pick the quality on the video, as in IDM ------------------
+  var menu = null, menuSeq = 0;
+  var MENU_CSS = "position:absolute;z-index:2147483647;right:10px;min-width:236px;max-width:300px;" +
+    "background:#0e0f10;color:#e9ecdf;border:1px solid rgba(218,250,156,.35);border-radius:10px;padding:6px;" +
+    "font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 14px 34px -8px rgba(0,0,0,.7);";
+  var ROW_CSS = "display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:8px 10px;border:0;" +
+    "border-radius:7px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;";
+
+  function fmtSize(n) {
+    if (!(n > 0)) return "";
+    var u = ["B", "KB", "MB", "GB"], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return "~" + (n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)) + " " + u[i];
+  }
+
+  function closeMenu() {
+    if (!menu) return;
+    menu.remove(); menu = null; menuSeq++;
+    document.removeEventListener("mousedown", onOutside, true);
+    document.removeEventListener("keydown", onMenuKey, true);
+  }
+  function onOutside(e) {
+    if (menu && !menu.contains(e.target) && !(e.target.closest && e.target.closest(".deskget-video-btn"))) closeMenu();
+  }
+  function onMenuKey(e) { if (e.key === "Escape") { e.stopPropagation(); closeMenu(); } }
+
+  function menuNote(text, color) {
+    var p = document.createElement("div");
+    p.style.cssText = "padding:9px 10px;color:" + (color || "#aeb3a6") + ";";
+    p.textContent = text;
+    return p;
+  }
+
+  function openMenu(media, btn) {
+    closeMenu();
+    var video = describe(media);
+    if (!video) return;
+    if (!btn.dataset.ddmId) btn.dataset.ddmId = String(Math.random()).slice(2);
+    menu = document.createElement("div");
+    menu.className = "deskget-q-menu";
+    menu.dataset.for = btn.dataset.ddmId;
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", "Pick a quality to download");
+    menu.style.cssText = MENU_CSS + "top:" + (btn.offsetTop + btn.offsetHeight + 6) + "px;";
+    ["pointerdown", "mousedown", "mouseup", "click", "dblclick", "wheel"].forEach(function (t) {
+      menu.addEventListener(t, function (e) { e.stopPropagation(); });
+    });
+    menu.appendChild(menuNote("Checking qualities…"));
+    btn.parentElement.appendChild(menu);
+    document.addEventListener("mousedown", onOutside, true);
+    document.addEventListener("keydown", onMenuKey, true);
+
+    var seq = menuSeq;
+    try {
+      chrome.runtime.sendMessage({ type: "DDM_PROBE", video: video }, function (res) {
+        if (!menu || seq !== menuSeq) return;            // closed or reopened meanwhile
+        var err = chrome.runtime.lastError;
+        menu.textContent = "";
+        if (err || !res || !res.ok || !res.probe || !(res.probe.options || []).length) {
+          menu.appendChild(menuNote((res && res.error) || "Couldn't list the qualities.", "#f0a49a"));
+          menu.appendChild(row("Send to DeskGet anyway", "", "", "", function () { pick(video, ""); }));
+          return;
+        }
+        var head = document.createElement("div");
+        head.style.cssText = "padding:6px 10px 8px;color:#aeb3a6;font-size:12px;";
+        head.textContent = video.ad ? "An ad is playing. This saves the video, not the ad." : "Download with DeskGet";
+        menu.appendChild(head);
+        res.probe.options.forEach(function (o) {
+          // On Windows DeskGet fetches ffmpeg itself; elsewhere it has to be installed.
+          var note = o.needs_ffmpeg ? (/win/i.test(navigator.platform) ? "gets ffmpeg first" : "needs ffmpeg") : "";
+          menu.appendChild(row(o.label, fmtSize(o.size), note, o.quality, function () { pick(video, o.quality); }));
+        });
+      });
+    } catch (e) {
+      closeMenu();
+      send("DDM_VIDEO", { video: video, source: "video-button" });   // extension reloaded: old way
+    }
+  }
+
+  function row(label, sizeText, note, quality, onPick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "menuitem");
+    b.style.cssText = ROW_CSS;
+    var l = document.createElement("span");
+    l.style.cssText = "flex:1;min-width:0;font-weight:600;";
+    l.textContent = label;
+    if (note) {
+      var n = document.createElement("small");
+      n.style.cssText = "display:block;font-weight:400;color:#aeb3a6;font-size:11px;";
+      n.textContent = note;
+      l.appendChild(n);
+    }
+    var sz = document.createElement("span");
+    sz.style.cssText = "color:#aeb3a6;font-variant-numeric:tabular-nums;white-space:nowrap;";
+    sz.textContent = sizeText;
+    b.appendChild(l); b.appendChild(sz);
+    b.addEventListener("mouseenter", function () { b.style.background = "rgba(218,250,156,.12)"; });
+    b.addEventListener("mouseleave", function () { b.style.background = "transparent"; });
+    b.addEventListener("focus", function () { if (b.matches(":focus-visible")) b.style.background = "rgba(218,250,156,.12)"; });
+    b.addEventListener("blur", function () { b.style.background = "transparent"; });
+    b.addEventListener("click", function (e) { e.preventDefault(); onPick(); });
+    return b;
+  }
+
+  function pick(video, quality) {
+    send("DDM_VIDEO", { video: video, source: "video-button", quality: quality });
+    if (!menu) return;
+    menu.textContent = "";
+    menu.appendChild(menuNote("Sent to DeskGet", "#dafa9c"));
+    setTimeout(closeMenu, 900);
   }
 
   function updateButton(media) {

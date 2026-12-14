@@ -178,7 +178,7 @@ function showQualities(d) {
   if (!opts.length) return;
   const sel = $("#of-quality");
   sel.innerHTML = opts.map((o) => `<option value="${esc(o.quality)}">${esc(o.label)}${o.size > 0 ? " · ~" + size(o.size) : ""}${o.needs_ffmpeg ? " · needs ffmpeg" : ""}</option>`).join("");
-  const def = S.settings.video_quality || "best";
+  const def = (OF.offer && OF.offer.quality) || S.settings.video_quality || "best";
   const pick = opts.find((o) => o.quality === def)
     || opts.find((o) => o.height && o.height <= 1080) || opts[0];
   sel.value = pick.quality;
@@ -473,7 +473,11 @@ function frame(now) {
     if (PG.shown > target && it.status !== "Completed") PG.shown = Math.max(it.downloaded, PG.shown);
     PG.rate += ((live ? it.speed : 0) - PG.rate) * Math.min(1, dt * 4);
 
-    const p = it.size > 0 ? Math.min(100, (PG.shown / it.size) * 100) : it.status === "Completed" ? 100 : 0;
+    let p = it.size > 0 ? Math.min(100, (PG.shown / it.size) * 100) : it.status === "Completed" ? 100 : 0;
+    // Never backwards while it runs: if the size grows (a video's sound after its picture) or the
+    // glide got ahead of the bytes, the bar waits for the real figure to catch up.
+    if (!(it.downloaded > 0)) PG.maxP = 0;
+    else { p = Math.max(p, PG.maxP || 0); PG.maxP = p; }
     const fill = $(".bar__fill");
     const streaks = $(".bar__streaks");
     fill.style.width = `${p.toFixed(3)}%`;

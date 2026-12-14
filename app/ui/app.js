@@ -62,7 +62,16 @@ function urlName(url) {
 }
 const nameOf = (it) => it.filename || urlName(it.url) || host(it.url) || "Checking the link…";
 const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
-const pct = (it) => (it.size > 0 ? Math.min(100, (it.downloaded / it.size) * 100) : it.status === "Completed" ? 100 : 0);
+// The percentage never goes back while a download runs: a size that grows mid-way (a video's
+// sound after its picture, an estimate made exact) holds the number until the bytes catch up.
+const highWater = new Map();
+const pct = (it) => {
+  const raw = it.size > 0 ? Math.min(100, (it.downloaded / it.size) * 100) : it.status === "Completed" ? 100 : 0;
+  if (!(it.downloaded > 0)) { highWater.delete(it.id); return raw; }      // started again from nothing
+  const p = Math.max(raw, highWater.get(it.id) || 0);
+  highWater.set(it.id, p);
+  return p;
+};
 const pctText = (it) => { const p = pct(it); return p >= 99.95 && it.status !== "Completed" ? "99.9%" : `${p < 10 && p > 0 ? p.toFixed(1) : Math.floor(p)}%`; };
 function shortFolder(path) {
   const parts = String(path || "").split(/[\\/]/).filter(Boolean);
@@ -906,7 +915,7 @@ function showProbe(d) {
   const box = $("#probe");
   if (add.offer && add.offer.filename && d.kind === "file" && !d.filename_locked) d.filename = add.offer.filename.split(/[\\/]/).pop() || d.filename;
   if (d.kind === "video") {
-    const def = S.settings.video_quality || "best";
+    const def = (add.offer && add.offer.quality) || S.settings.video_quality || "best";
     const opts = d.options || [];
     const chosen = opts.find((o) => o.quality === def) || opts[0] || { quality: "best" };
     box.innerHTML = `<div class="video">

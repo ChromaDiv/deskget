@@ -258,7 +258,9 @@ def _run_here(item: DownloadItem, job, proxy: str = "") -> bool:
 
     def whole_size(info: dict) -> int:
         parts = info.get("requested_formats") or [info]
-        sizes = [int(f.get("filesize") or f.get("filesize_approx") or 0) for f in parts]
+        secs = float(info.get("duration") or 0)
+        sizes = [int(f.get("filesize") or f.get("filesize_approx")
+                     or (float(f.get("tbr") or 0) * secs * 125)) for f in parts]   # tbr is kbit/s
         return sum(sizes) if all(sizes) else 0
 
     def hook(d: dict) -> None:

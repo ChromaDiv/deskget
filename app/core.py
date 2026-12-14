@@ -47,6 +47,7 @@ class App:
         self._clip_seq = -2
         self._keep_awake = system.KeepAwake()
         self.tools: dict[str, dict] = {}
+        self._probes: dict[str, tuple] = {}     # video url -> (when, what yt-dlp said), 5 min
         self._pending: dict[str, dict] = {}     # browser links waiting for the user to answer
         self.on_popup = None                    # desktop shell: open a "new download" or progress window
         self.on_show_window: Optional[Callable[[], None]] = None
@@ -209,10 +210,18 @@ class App:
             raise ValueError("Enter a link that starts with http:// or https://")
         if video.is_video_page(url) or video.is_stream_url(url):
             if video.ytdlp():
+                # The browser's quality menu and then the New download window ask about the same
+                # video within moments: answer the second from the first.
+                hit = self._probes.get(url)
+                if hit and time.monotonic() - hit[0] < 300:
+                    return dict(hit[1])
                 self.ensure_js_runtime(url)
                 info = video.probe(url, proxy=str(self.settings["proxy"] or ""), cookies=cookies)
                 info["kind"] = "video"
                 info["folder"] = self.settings.folder_for("Video")
+                self._probes[url] = (time.monotonic(), dict(info))
+                while len(self._probes) > 20:
+                    self._probes.pop(next(iter(self._probes)))
                 return info
         with make_session(str(self.settings["user_agent"] or ""), headers, None,
                           str(self.settings["proxy"] or ""), username, password, pool=1) as s:
@@ -490,6 +499,7 @@ class App:
             "size": job.get("filesize") or -1, "source": job.get("source") or "browser",
             "kind": "video" if info["needs_yt_dlp"] else "file", "title": job.get("title") or "",
             "cookies": job.get("cookies") or {}, "headers": {},
+            "quality": str(job.get("quality") or "")[:10],   # picked on the video in the browser
         }
         ua = job.get("userAgent")
         if ua:

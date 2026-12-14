@@ -134,8 +134,9 @@ function storeVideo(tabId, video) {
   setBadge(tabId);
   return key;
 }
-function sendVideo(video, source) {
+function sendVideo(video, source, quality) {
   return send({
+    quality: quality || "",
     url: video.url,
     filename: video.title ? video.title.replace(/[\\/:*?"<>|]/g, "_").slice(0, 180) : "",
     title: video.title || "", page_url: video.page_url || "", direct_url: video.direct_url || "",
@@ -174,11 +175,21 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     case "DDM_VIDEO":
       if (!msg.video) { reply({ ok: false, error: "no video" }); return false; }
       storeVideo(tabId, msg.video);
-      sendVideo(msg.video, msg.source || "video-button").then((res) => {
+      sendVideo(msg.video, msg.source || "video-button", msg.quality).then((res) => {
         if (!res.ok) notify("Video not sent to DeskGet", res.error);
         reply(res);
       });
       return true;
+    case "DDM_PROBE": {
+      // The qualities of a video, for the menu on its Download button. DeskGet's yt-dlp reads them,
+      // with the site's cookies so signed-in and age-checked videos list too.
+      const v = msg.video;
+      if (!v || !v.url) { reply({ ok: false, error: "no video" }); return false; }
+      cookiesFor(v.url).then((cookies) => host({ type: "probe", url: v.url, cookies })).then((res) => {
+        reply(res.ok ? { ok: true, probe: res.reply.probe } : { ok: false, error: res.error });
+      });
+      return true;
+    }
     case "DDM_GET_VIDEOS": {
       const map = videosByTab.get(msg.tabId != null ? msg.tabId : tabId) || new Map();
       reply({ videos: Array.from(map.values()) });

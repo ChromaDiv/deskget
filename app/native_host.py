@@ -23,6 +23,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 import uuid
 
@@ -168,7 +169,44 @@ def job_from(msg: dict) -> dict:
         "is_stream": bool(msg.get("is_stream")),
         "duration": msg.get("duration"),
         "cookies": {str(k)[:200]: str(v)[:4096] for k, v in list(cookies.items())[:80]},
+        "quality": str(msg.get("quality") or "")[:10],
     }
+
+
+def probe(msg: dict) -> dict:
+    """The qualities of a video page, for the menu on the video's Download button."""
+    url = msg.get("url")
+    if not isinstance(url, str) or not url.startswith(("http://", "https://")) or len(url) > 16384:
+        return {"status": "error", "message": "That is not a video link"}
+    info = running()
+    if not info:
+        if not launch():
+            return {"status": "error", "message": "DeskGet is not running and could not be started"}
+        for _ in range(60):                     # give a starting DeskGet up to half a minute
+            time.sleep(0.5)
+            info = running()
+            if info:
+                break
+        if not info:
+            return {"status": "error", "message": "DeskGet did not start in time"}
+    cookies = msg.get("cookies") if isinstance(msg.get("cookies"), dict) else {}
+    body = json.dumps({"url": url, "cookies": {str(k)[:200]: str(v)[:4096] for k, v in list(cookies.items())[:80]}}).encode()
+    req = urllib.request.Request(
+        f"http://127.0.0.1:{int(info['port'])}/api/probe", data=body, method="POST",
+        headers={"X-DDM-Token": str(info["token"]), "Content-Type": "application/json"})
+    try:
+        # Long: the first YouTube check may also fetch DeskGet's YouTube helper.
+        with urllib.request.urlopen(req, timeout=180) as r:
+            return {"status": "ok", "probe": json.loads(r.read() or b"{}")}
+    except urllib.error.HTTPError as exc:
+        try:
+            message = json.loads(exc.read() or b"{}").get("error") or str(exc)
+        except ValueError:
+            message = str(exc)
+        return {"status": "error", "message": message}
+    except Exception as exc:  # noqa: BLE001
+        log(f"probe failed: {exc}")
+        return {"status": "error", "message": "DeskGet did not answer"}
 
 
 def handle(msg: dict) -> dict:
@@ -179,6 +217,8 @@ def handle(msg: dict) -> dict:
         return {"status": "ok", "running": running() is not None, "version": VERSION}
     if kind == "config":
         return {"status": "ok", "config": config()}
+    if kind == "probe":
+        return probe(msg)
     url = msg.get("url")
     if not isinstance(url, str) or not url.startswith(("http://", "https://")) or len(url) > 16384:
         return {"status": "error", "message": "That is not a download link"}

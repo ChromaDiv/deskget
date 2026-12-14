@@ -21,6 +21,9 @@ from .server import UI_DIR, Server
 TITLE = "DeskGet"
 
 
+_CRASH_FILE = None
+
+
 def _crash_log() -> None:
     """Keep a record of crashes in the data folder (crash.log): a windowed app has no console."""
     import faulthandler
@@ -37,6 +40,8 @@ def _crash_log() -> None:
     except OSError:
         return
     faulthandler.enable(f, all_threads=True)
+    global _CRASH_FILE
+    _CRASH_FILE = f
 
     def log(kind: str, exc: BaseException) -> None:
         f.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} DeskGet {__version__} {kind}\n")
@@ -128,6 +133,42 @@ def main(argv: list[str] | None = None) -> int:
         return _run_window(app, srv, hidden=args.background)
     finally:
         system.clear_instance()
+
+
+def _watch_for_hangs(window) -> None:
+    """If the window thread stops answering (Windows calls it "Not responding"), write where every
+    thread is to crash.log, once per hang, so a freeze can be traced like a crash."""
+    f = _CRASH_FILE
+    if f is None:
+        return
+    import faulthandler
+
+    def watch() -> None:
+        time.sleep(15)                                   # let the window start
+        reported = False
+        while True:
+            done = threading.Event()
+
+            def ask() -> None:
+                try:
+                    window.evaluate_js("0")
+                except Exception:  # noqa: BLE001
+                    pass
+                done.set()
+
+            threading.Thread(target=ask, daemon=True, name="deskget-hang-probe").start()
+            if done.wait(8):
+                reported = False
+            elif not reported:
+                reported = True
+                f.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} DeskGet {__version__} "
+                        f"window not answering for 8 s; every thread:\n")
+                faulthandler.dump_traceback(f, all_threads=True)
+                f.flush()
+                done.wait(60)
+            time.sleep(3)
+
+    threading.Thread(target=watch, daemon=True, name="deskget-hang-watch").start()
 
 
 def _run_window(app: App, srv: Server, hidden: bool) -> int:
@@ -274,6 +315,7 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
         app.on_notify = lambda title, body: _tray_notify(tray, title, body)
         threading.Thread(target=tray.run, daemon=True, name="deskget-tray").start()
 
+    _watch_for_hangs(window)
     storage = os.path.join(app.home, "webview")
     webview.start(private_mode=False, storage_path=storage, debug=bool(os.environ.get("DESKDM_DEBUG")))
     if not state["quitting"]:
