@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.3
+
+### Added
+- Pressing Download on a video in the browser opens a list of its qualities, with sizes, right on the video. The one you pick is already chosen in the New download window. A quality that needs ffmpeg says so; on Windows DeskGet gets ffmpeg first.
+
+### Changed
+- The quality list is quick. Once a YouTube video starts playing, the extension asks DeskGet for its qualities in the background, so the list is usually ready when you press Download. DeskGet also keeps its video helper started and ready, which saves about four seconds on Windows, and skips a list from YouTube that the menu doesn't need. Checking ahead never starts DeskGet if it's closed.
+- The percentage never goes back while a download runs, in the main list and in the progress window.
+
+### Fixed
+- While a YouTube ad played, the Download button took the ad's length and title, and short ads hid it entirely. It now always means the video the page is about, and the list says when an ad is playing.
+
+### For troubleshooting
+- If DeskGet's window stops responding for 8 seconds, where each part of the app was is written to crash.log in DeskGet's data folder.
+
 ## 2.1.2
 
 ### Fixed

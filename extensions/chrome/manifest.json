@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DeskGet",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "Hand downloads and videos to DeskGet: many connections per file, resume after any stop.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnxAlLBvIir8qCkgQzcezgLxXJRl/Tlx2W1nuKiMTxPOOJUlJqKKLeG3LFV1HhIorVZgAu84huACXs0nyo7ozb/LqRhzYhPGr+eYlf7FR0872J1kdSjZ0M97DZL7mE5p+0PEfPwuQGeFLhJncKrOE43dqKBqsDupu+z75Z3i2xMu9mUhR7y3EYS1eIABpSXB/g5SVpO1m03mM/RVQVHtsRjFbVbrbO41EPFmEyL3mEN3N296o/aPDdjBYr+igeSMI4Z2dFIsla/e5GulVWWOLtV9gwkiJHMUPd6e1i4/dwUHfdbo4bu8RseL+C1KOTO2T6NhfMZtLH6MgmIaB7g03zwIDAQAB",
   "action": {
