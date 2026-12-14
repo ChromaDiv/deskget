@@ -308,12 +308,15 @@ function showErr(e) { const el = $("#pg-error"); el.hidden = false; el.textConte
 function take(it) {
   const prev = PG.it;
   PG.it = it; PG.at = performance.now();
-  if (it.speed > 0 || it.status !== "Downloading") PG.stallAt = Date.now();
+  // Waiting for the first byte (a video getting ready) is not a stall.
+  const firstBytes = !(prev && prev.downloaded > 0);
+  if (it.speed > 0 || it.status !== "Downloading" || firstBytes) PG.stallAt = Date.now();
   else if (!PG.stallAt) PG.stallAt = Date.now();
   // Repaint when what the window shows changes, not only the status: a video stays
   // "Downloading" while it goes from getting ready to receiving, and its size becomes known.
-  const look = (x) => `${stateOf(x).join("|")}|${x.size > 0}`;
-  if (!prev || look(prev) !== look(it)) paint();
+  // Compared with what was last painted, so the screen never stays on an old state.
+  const look = `${stateOf(it).join("|")}|${it.size > 0}`;   // the same key paint() records
+  if (!prev || PG.look !== look) paint();
   else paintFacts();
 }
 
@@ -349,6 +352,7 @@ function stateOf(it) {
 function paint() {
   const it = PG.it;
   const [cls, label] = stateOf(it);
+  PG.look = `${cls}|${label}|${it.size > 0}`;
   const root = $("#prog");
   root.className = `pop pop--prog ${cls} ${it.size > 0 ? "" : "is-indet"} ${PG.details ? "has-details" : ""}`;
   $("#pg-state").textContent = label;
@@ -481,7 +485,7 @@ function frame(now) {
     if (pctEl.innerHTML !== pctHTML) pctEl.innerHTML = pctHTML;
 
     const sp = $("#pg-speed");
-    const spTxt = live && PG.rate > 1 ? speed(PG.rate) : it.status === "Completed" ? "" : "—";
+    const spTxt = live && PG.rate > 1 ? speed(PG.rate) : it.status === "Completed" || prep ? "" : "—";
     if (sp.textContent !== spTxt) sp.textContent = spTxt;
     const left = live && it.size > 0 && PG.rate > 1 ? eta((it.size - PG.shown) / PG.rate) : "";
     const etaEl = $("#pg-eta");
