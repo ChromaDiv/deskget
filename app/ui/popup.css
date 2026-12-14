@@ -81,6 +81,11 @@ input.pop__name:focus { background: var(--layer); box-shadow: inset 0 0 0 1px va
 .bar__head { position: absolute; right: 0; top: 0; bottom: 0; width: 14px; opacity: 0; transition: opacity var(--mid);
   background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); }
 .is-indet .bar__fill { width: 28% !important; animation: flow 1.4s var(--ease) infinite; }
+/* A video being prepared: an empty bar that breathes, not a moving line that looks like progress. */
+.is-prep .bar__fill { width: 0 !important; animation: none; }
+.is-prep .bar { animation: prep 1.6s ease-in-out infinite; }
+@keyframes prep { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .is-prep .bar { animation: none; } }
 .is-retry .bar__fill { background: var(--amber); }
 .is-paused .bar__fill { background: var(--fill-paused); }
 .is-error .bar__fill { background: var(--red); }

@@ -8,10 +8,13 @@
 - Videos sent from the extension now carry your browser's sign-in for that site to yt-dlp, which gets past YouTube's "confirm you're not a bot" check and age-restricted videos. The cookies are kept in a temporary file only while the video is checked or saved.
 - "Requested format is not available" on YouTube: YouTube sent no video formats because the JavaScript runtime was missing (fixed above). If the quality you picked isn't offered when the download starts, DeskGet now takes the best one the page offers instead of stopping.
 - Pressing Download on a YouTube video could start a second copy of DeskGet beside a busy first one, and the two then fought over the same files and crashed. DeskGet now holds a lock, so only one copy ever runs; a second start hands its link to the first and closes. The browser helper also waits longer for a busy DeskGet before thinking it's closed, and the New download window opens without holding up the browser.
+- The Download button on YouTube videos couldn't be pressed: it sat under YouTube's player layers, which took the click. It now sits on top of the player.
+- While a video was being prepared, the progress bar showed a moving line that looked like progress. It now says "Getting the video ready" over a still bar, and fills with the real progress once the download starts. Picture and sound are counted together from the start, so the bar never jumps back.
 - Crashes are now written to crash.log in DeskGet's data folder, so they can be looked into.
 - YouTube errors are explained in plain words, with what to do next.
 
 ### Changed
+- The New download window has a Quality menu for videos. A quality that needs ffmpeg says so, and on Windows DeskGet fetches ffmpeg (about 90 MB, once) before the download starts.
 - The extension no longer has "Send videos as they play". A video goes to DeskGet only when you press Download on the video or in the extension's list.
 
 ## 2.1.1

@@ -271,8 +271,10 @@ class App:
             if item.page_url and "Referer" not in item.headers:
                 item.headers["Referer"] = item.page_url
             if kind == "video":
+                # get_ffmpeg: the chosen quality needs ffmpeg, which DeskGet fetches before it starts.
+                will_have_ff = bool(video.ffmpeg_path()) or (bool(data.get("get_ffmpeg")) and os.name == "nt")
                 item.video_format = video.format_selector(
-                    str(data.get("quality") or self.settings["video_quality"]), bool(video.ffmpeg_path()))
+                    str(data.get("quality") or self.settings["video_quality"]), will_have_ff)
                 item.connections = 8
             self.manager.add(item, start=start != "paused")
             ids.append(item.id)
@@ -435,20 +437,25 @@ class App:
     # -- video -----------------------------------------------------------------------------------
     def _run_video(self, item: DownloadItem, job) -> bool:
         self.ensure_js_runtime(item.url)
+        if "+ba" in (item.video_format or "") and not video.ffmpeg_path() and os.name == "nt":
+            self.ensure_tool("ffmpeg")
         return video.run(item, job, proxy=str(self.settings["proxy"] or ""))
 
     def ensure_js_runtime(self, url: str) -> None:
         """YouTube needs a JavaScript runtime. Without one, fetch Deno now, once, and wait for it."""
-        if not video.needs_js_runtime(url):
-            return
-        if self.tools.get("deno", {}).get("state") == "downloading":
-            for _ in range(600):                       # another request is already fetching it
+        if video.needs_js_runtime(url):
+            self.ensure_tool("deno")
+
+    def ensure_tool(self, name: str) -> None:
+        """Fetch a helper (deno, ffmpeg) now and wait for it; share a fetch already under way."""
+        if self.tools.get(name, {}).get("state") == "downloading":
+            for _ in range(1200):
                 time.sleep(0.5)
-                if self.tools.get("deno", {}).get("state") != "downloading":
+                if self.tools.get(name, {}).get("state") != "downloading":
                     break
             return
-        self.tools["deno"] = {"state": "downloading", "progress": 0.0, "error": ""}
-        self._tool_thread("deno")
+        self.tools[name] = {"state": "downloading", "progress": 0.0, "error": ""}
+        self._tool_thread(name)
 
     # -- grabber and batch ------------------------------------------------------------------------
     def grab(self, url: str, depth: int = 0) -> dict:

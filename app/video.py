@@ -252,20 +252,30 @@ def _run_here(item: DownloadItem, job, proxy: str = "") -> bool:
         opts["http_headers"] = {"Referer": item.headers["Referer"]}
     totals: dict[str, int] = {}
     done: dict[str, int] = {}
+    expected = [0]      # the whole video's size, picture and sound together, once yt-dlp knows it
     started = time.monotonic()
     item.speed, item.eta = 0.0, -1
+
+    def whole_size(info: dict) -> int:
+        parts = info.get("requested_formats") or [info]
+        sizes = [int(f.get("filesize") or f.get("filesize_approx") or 0) for f in parts]
+        return sum(sizes) if all(sizes) else 0
 
     def hook(d: dict) -> None:
         if job.cancelled.is_set() or job.paused.is_set():
             raise _Stop()
         name = d.get("filename") or d.get("tmpfilename") or "x"
         if d.get("status") == "downloading":
+            if not expected[0]:
+                expected[0] = whole_size(d.get("info_dict") or {})
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             if total:
                 totals[name] = int(total)
             done[name] = int(d.get("downloaded_bytes") or 0)
             item.downloaded = sum(done.values())
-            t = sum(totals.values())
+            # Picture and sound come one after the other: count both from the start, so the bar
+            # only ever moves forward.
+            t = max(expected[0], sum(totals.values()), item.downloaded)
             item.size = t if t else -1
             item.speed = float(d.get("speed") or 0.0)
             item.eta = float(d.get("eta") if d.get("eta") is not None else -1)

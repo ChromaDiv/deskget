@@ -29,7 +29,11 @@
       <span class="pop__with"><input type="text" id="of-url" readonly spellcheck="false"><button class="btn btn--icon" type="button" id="of-copy" title="Copy link" aria-label="Copy link"><svg class="ic"><use href="#i-copy"/></svg></button></span>
     </label>
     <div class="pop__grid">
-      <label class="pop__field">
+      <label class="pop__field" id="of-q-wrap" hidden>
+        <span class="pop__label">Quality</span>
+        <select id="of-quality"></select>
+      </label>
+      <label class="pop__field" id="of-cat-wrap">
         <span class="pop__label">Category</span>
         <select id="of-cat"></select>
       </label>

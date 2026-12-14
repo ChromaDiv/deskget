@@ -160,6 +160,7 @@ function showProbe(d) {
     name.value = d.filename || name.value;
   }
   if (d.kind === "video" && d.title) name.value = d.title;
+  if (d.kind === "video") showQualities(d);
   setCategory(d.kind === "video" ? "Video" : d.category || "Other", true);
   const tags = [`<span class="tag num">${d.size >= 0 ? size(d.size) : "Size unknown"}</span>`];
   if (d.kind !== "video") tags.push(d.resumable ? `<span class="tag tag--good">${icon("i-check")}Can resume</span>` : d.size >= 0 ? `<span class="tag tag--warn">Can't resume</span>` : "");
@@ -171,11 +172,43 @@ function showProbe(d) {
   paintFree();
 }
 
+/* Video: pick the quality here. One that needs ffmpeg says so; DeskGet fetches ffmpeg on Start. */
+function showQualities(d) {
+  const opts = (d.options || []).filter((o) => o.quality);
+  if (!opts.length) return;
+  const sel = $("#of-quality");
+  sel.innerHTML = opts.map((o) => `<option value="${esc(o.quality)}">${esc(o.label)}${o.size > 0 ? " · ~" + size(o.size) : ""}${o.needs_ffmpeg ? " · needs ffmpeg" : ""}</option>`).join("");
+  const def = S.settings.video_quality || "best";
+  const pick = opts.find((o) => o.quality === def)
+    || opts.find((o) => o.height && o.height <= 1080) || opts[0];
+  sel.value = pick.quality;
+  $("#of-q-wrap").hidden = false;
+  $("#of-cat-wrap").hidden = true;          // a video is always saved as Video (or Music)
+  sel.onchange = () => { paintQualityNote(); paintFree(); };
+  paintQualityNote();
+}
+
+function chosenQuality() {
+  const d = OF.data || {};
+  return (d.options || []).find((o) => o.quality === $("#of-quality").value);
+}
+
+function paintQualityNote() {
+  const o = chosenQuality();
+  const note = $("#of-note");
+  if (!o || !o.needs_ffmpeg) { note.hidden = true; return; }
+  note.hidden = false;
+  note.textContent = String(S.env.platform).startsWith("win")
+    ? `${o.label} comes as separate picture and sound, joined by ffmpeg. DeskGet will get ffmpeg first: about 90 MB, only once.`
+    : `${o.label} needs ffmpeg to join picture and sound. Install it with Homebrew (brew install ffmpeg), or pick 360p.`;
+}
+
 function paintFree() {
   const free = (S.stats || {}).disk_free;
   const el = $("#of-free");
   if (!(free >= 0)) { el.textContent = ""; return; }
-  const need = OF.data && OF.data.size > 0 ? OF.data.size : 0;
+  const q = OF.data && OF.data.kind === "video" ? chosenQuality() : null;
+  const need = q ? (q.size > 0 ? q.size : 0) : OF.data && OF.data.size > 0 ? OF.data.size : 0;
   el.textContent = need > free ? `Not enough space: ${size(free)} free` : `${size(free)} free`;
   el.classList.toggle("is-low", need > free);
 }
@@ -199,7 +232,12 @@ async function submitOffer(start) {
     folder, category: cat, referer: o.referer, cookies: o.cookies, headers: o.headers,
     queue: start === "later" ? $("#of-queue").value : "",
   };
-  if (d.kind === "video" || o.kind === "video") { body.kind = "video"; body.quality = S.settings.video_quality || "best"; }
+  if (d.kind === "video" || o.kind === "video") {
+    const q = chosenQuality();
+    body.kind = "video";
+    body.quality = q ? q.quality : S.settings.video_quality || "best";
+    if (q && q.needs_ffmpeg) body.get_ffmpeg = true;
+  }
   const btn = start === "later" ? $("#of-later") : $("#of-start");
   btn.disabled = true;
   try {
@@ -294,6 +332,8 @@ function stalled(it) {
 }
 
 function stateOf(it) {
+  // yt-dlp first reads the video's page (and may fetch its helpers): nothing is coming in yet.
+  if (it.status === "Downloading" && it.kind === "video" && !(it.downloaded > 0)) return ["is-prep", "Getting the video ready"];
   if (it.status === "Downloading") return stalled(it) ? ["is-retry", "Reconnecting"] : ["is-live", it.kind === "video" ? "Downloading video" : "Downloading"];
   return {
     Verifying: ["is-live", "Checking the file"], Queued: ["is-paused", it.queue ? "Waiting in a queue" : "Starting"],

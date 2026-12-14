@@ -148,12 +148,18 @@
       "align-items:center;gap:7px;background:#0e0f10;color:#dafa9c;border:1px solid rgba(218,250,156,.45);" +
       "border-radius:8px;padding:7px 11px;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer;" +
       "box-shadow:0 6px 18px -4px rgba(0,0,0,.55);";
+    // Players listen for presses on their own layers (YouTube pauses the video): keep ours to us.
+    ["pointerdown", "mousedown", "mouseup", "dblclick"].forEach(function (t) {
+      btn.addEventListener(t, function (e) { e.stopPropagation(); });
+    });
     btn.addEventListener("click", function (e) {
       e.preventDefault(); e.stopPropagation();
       var video = describe(media);
       if (video) send("DDM_VIDEO", { video: video, source: "video-button" });
     });
-    var wrap = media.parentElement;
+    // On YouTube the video sits under the player's control layers, so a button beside the video
+    // can be seen but not pressed. Put it on the player itself, above those layers.
+    var wrap = (media.closest && media.closest(".html5-video-player")) || media.parentElement;
     if (wrap && getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
     (wrap || document.body).appendChild(btn);
     buttons.set(media, btn);
