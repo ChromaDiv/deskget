@@ -4,6 +4,7 @@
 
 ### Fixed
 - DeskGet crashed on every launch on a Mac. It set up its menu-bar icon away from the main thread, which macOS doesn't allow. The icon is now set up on the main thread, and quitting from it no longer stops the window loop early.
+- On Windows, DeskGet froze for good ("Not responding") when two links arrived a moment apart, for example two videos sent from the browser quickly. Each "New download" window now opens fully before the next one starts.
 - On a Mac, shortcuts were labelled Ctrl (Ctrl F, Ctrl+V and so on). They now show ⌘, which is the key they already used.
 - After a crash, DeskGet's video helper kept running on its own for up to half an hour, and a download it was running carried on unseen. The helper now notices the app has gone, pauses any download, and exits.
 

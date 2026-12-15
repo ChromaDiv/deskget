@@ -275,7 +275,7 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
             try:
                 popups[key].show()
                 popups[key].restore()
-                return
+                return None
             except Exception:  # noqa: BLE001 - it was closed; open a new one
                 popups.pop(key, None)
         api_obj = PopApi()
@@ -293,13 +293,21 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
             if kind == "offer":
                 app.offer_done(pid)   # closed without an answer: the link is dropped
         win.events.closed += closed
+        return win
 
     app.on_show_window = show
     # Opened on its own thread: the browser's hand-off gets its answer at once instead of waiting
     # for the window, so a slow window never makes the browser helper think DeskGet is gone.
+    # One popup at a time, each fully loaded before the next: two windows created at once froze the whole
+    # app on Windows for good (WebView2), e.g. two links sent from the browser a moment apart.
+    popup_lock = threading.Lock()
+
     def open_popup_safely(kind: str, pid: str) -> None:
         try:
-            open_popup(kind, pid)
+            with popup_lock:
+                win = open_popup(kind, pid)
+                if win is not None:
+                    win.events.loaded.wait(15)
         except Exception:  # noqa: BLE001 - show the link in the main window instead
             offer = app._pending.get(pid) if kind == "offer" else None
             if offer:
