@@ -12,6 +12,8 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const icon = (id, cls = "ic") => `<svg class="${cls}"><use href="#${id}"/></svg>`;
 const native = () => window.pywebview && window.pywebview.api;
+// Shortcut labels: ⌘ on a Mac, Ctrl elsewhere (the keys themselves accept either).
+const MOD = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
 
 async function api(path, body) {
   const res = await fetch(path, {
@@ -109,6 +111,10 @@ function schedule(all = false) {
 
 // ------------------------------------------------------------------ boot
 async function boot() {
+  if (MOD !== "Ctrl") {  // the page's own labels (search box, button tips) are written for Windows
+    for (const k of $$("kbd")) k.textContent = k.textContent.replace("Ctrl", MOD);
+    for (const el of $$("[title*='Ctrl+']")) el.title = el.title.replace("Ctrl+", MOD);
+  }
   let state;
   try { state = await api("/api/state"); } catch (e) {
     document.body.innerHTML = `<div class="empty"><div class="empty__card"><h3>DeskGet could not start its window</h3><p>${esc(e.message)}. Close it and open it again.</p></div></div>`;
@@ -450,7 +456,7 @@ function renderEmpty(n) {
   empty.innerHTML = `<div class="empty__card">
       <span class="empty__icon">${icon("i-down")}</span>
       <h3>No downloads yet</h3>
-      <p>Press Ctrl+V to paste a link, or drag one here from your browser.</p>
+      <p>Press ${MOD}+V to paste a link, or drag one here from your browser.</p>
       <div class="empty__acts">
         <button class="btn btn--primary" data-go="add">${icon("i-plus")}Add link</button>
         <button class="btn" data-go="grab">${icon("i-grab")}Grab files from a page</button>
@@ -528,8 +534,8 @@ function renderOverview(box) {
       <h3>No download selected</h3>
       <p>Select one to see its details.</p>
       <div class="shortcuts">
-        <div><span>Add a link</span><kbd>Ctrl N</kbd></div>
-        <div><span>Paste a copied link</span><kbd>Ctrl V</kbd></div>
+        <div><span>Add a link</span><kbd>${MOD} N</kbd></div>
+        <div><span>Paste a copied link</span><kbd>${MOD} V</kbd></div>
         <div><span>Pause or resume</span><kbd>Space</kbd></div>
         <div><span>Open the finished file</span><kbd>Enter</kbd></div>
         <div><span>Remove</span><kbd>Del</kbd></div>
@@ -825,7 +831,7 @@ function mainMenu() {
     { icon: "i-stop", text: "Clear stopped from list", run: () => api("/api/clear", { which: "failed" }).catch(fail) },
     "-",
     { icon: "i-folder", text: "Open downloads folder", run: () => api("/api/open-folder", {}).catch(fail) },
-    { icon: "i-gear", text: "Settings", kbd: "Ctrl ,", run: () => openSettings() },
+    { icon: "i-gear", text: "Settings", kbd: `${MOD} ,`, run: () => openSettings() },
     "-",
     { icon: "i-power", text: "Quit DeskGet", run: () => api("/api/quit", {}).catch(() => {}) },
   ], b.right - 240, b.bottom + 6);
