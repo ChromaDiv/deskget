@@ -220,7 +220,7 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
             return
         state["quitting"] = True
         app.shutdown()
-        if tray is not None:
+        if tray is not None and not system.IS_MAC:  # on a Mac stop() ends pywebview's loop too; the icon goes on exit
             try:
                 tray.stop()
             except Exception:  # noqa: BLE001
@@ -316,7 +316,13 @@ def _run_window(app: App, srv: Server, hidden: bool) -> int:
     tray = _make_tray(app, show, quit_app)
     if tray is not None:
         app.on_notify = lambda title, body: _tray_notify(tray, title, body)
-        threading.Thread(target=tray.run, daemon=True, name="deskget-tray").start()
+        if system.IS_MAC:
+            # macOS allows menu-bar items only on the main thread, which pywebview's loop owns: set the icon up
+            # here and show it from that loop. tray.run() on a thread crashed the app at launch.
+            from PyObjCTools import AppHelper
+            tray.run_detached(setup=lambda icon: AppHelper.callAfter(setattr, icon, "visible", True))
+        else:
+            threading.Thread(target=tray.run, daemon=True, name="deskget-tray").start()
 
     _watch_for_hangs(window)
     storage = os.path.join(app.home, "webview")

@@ -15,17 +15,23 @@ import time
 IDLE_LIMIT = 30 * 60   # a spare worker nobody used in half an hour leaves
 
 
+def _orphaned(parent: int) -> bool:
+    """The app that started this worker has quit or crashed (the worker was handed to another parent)."""
+    return os.getppid() != parent
+
+
 def main(folder: str) -> int:
     from . import video
     from .models import DownloadItem
 
     # Load yt-dlp first, then wait for the job: the app keeps one worker started ahead like this,
     # so a quality check begins at once instead of after the seconds a cold start takes.
+    parent = os.getppid()
     video.ytdlp()
     req_path = os.path.join(folder, "request.json")
     started = time.monotonic()
     while not os.path.exists(req_path):
-        if time.monotonic() - started > IDLE_LIMIT or os.path.exists(os.path.join(folder, "quit")):
+        if time.monotonic() - started > IDLE_LIMIT or os.path.exists(os.path.join(folder, "quit")) or _orphaned(parent):
             return 0
         time.sleep(0.03)
     with open(req_path, encoding="utf-8") as f:
@@ -68,7 +74,7 @@ def main(folder: str) -> int:
     def watch_stop() -> None:
         stop = os.path.join(folder, "stop")
         while not Job.paused.is_set():
-            if os.path.exists(stop):
+            if os.path.exists(stop) or _orphaned(parent):  # the app is gone: pause rather than download unseen
                 Job.paused.set()
             time.sleep(0.2)
 
