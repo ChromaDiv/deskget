@@ -27,7 +27,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-VERSION = "2.1.3"
+VERSION = "2.1.4"
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 

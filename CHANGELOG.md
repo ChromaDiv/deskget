@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.4
 
 ### Changed
 - ffmpeg is never downloaded without asking. When you pick a quality that needs it, the New download window says so and offers a Download ffmpeg button; Settings, Video has the same button. It now works on a Mac too (no Homebrew needed), and comes from DeskGet's own GitHub release.
