@@ -8,8 +8,9 @@ ARCH="$(uname -m)"
 python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements-dev.txt
 python3 -m PyInstaller packaging/deskget.spec --noconfirm --clean
-python3 -m PyInstaller packaging/host.spec --noconfirm
-cp dist/deskget-host dist/DeskGet.app/Contents/MacOS/deskget-host
+# The browser helper is DeskGet itself under another name (run.py checks it): nothing is unpacked
+# at start, so macOS has nothing to quarantine when Chrome starts it.
+ln -sf DeskGet dist/DeskGet.app/Contents/MacOS/deskget-host
 # Not notarized: an ad-hoc signature lets it run on Apple silicon (first open: right-click, Open).
 codesign --force --deep --sign - dist/DeskGet.app
 dist/DeskGet.app/Contents/MacOS/DeskGet --version
