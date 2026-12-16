@@ -30,7 +30,7 @@ def test_short_links_use_youtube_cookies():
 
 def test_runtime_found_on_path_is_offered(monkeypatch):
     monkeypatch.setattr(video, "deno_path", lambda: "")
-    monkeypatch.setattr(video.shutil, "which", lambda n: "/usr/bin/node" if n == "node" else None)
+    monkeypatch.setattr(video.shutil, "which", lambda n, **_: "/usr/bin/node" if n == "node" else None)
     assert video.js_runtimes() == {"node": {"path": "/usr/bin/node"}}
     assert not video.needs_js_runtime("https://www.youtube.com/watch?v=1")
     opts = video._base_opts()
@@ -40,7 +40,7 @@ def test_runtime_found_on_path_is_offered(monkeypatch):
 
 def test_youtube_without_runtime_needs_one(monkeypatch):
     monkeypatch.setattr(video, "deno_path", lambda: "")
-    monkeypatch.setattr(video.shutil, "which", lambda n: None)
+    monkeypatch.setattr(video.shutil, "which", lambda n, **_: None)
     assert video.needs_js_runtime("https://www.youtube.com/watch?v=1")
     assert not video.needs_js_runtime("https://vimeo.com/1")
 

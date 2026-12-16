@@ -69,6 +69,16 @@ def ytdlp_version() -> str:
         return "unknown"
 
 
+def _which(name: str) -> str:
+    """Like shutil.which, but also the usual Mac/Linux install folders: an app started from the
+    Dock or Finder gets only /usr/bin:/bin, so Homebrew's tools are otherwise invisible."""
+    found = shutil.which(name)
+    if found or os.name == "nt":
+        return found or ""
+    extra = ["/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/.deno/bin"), os.path.expanduser("~/.bun/bin")]
+    return shutil.which(name, path=os.pathsep.join(extra)) or ""
+
+
 def ffmpeg_path() -> str:
     exe = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
     local = os.path.join(app_dir(), "ffmpeg", exe)
@@ -78,7 +88,7 @@ def ffmpeg_path() -> str:
         beside = os.path.join(os.path.dirname(sys.executable), exe)
         if os.path.exists(beside):
             return beside
-    return shutil.which("ffmpeg") or ""
+    return _which("ffmpeg")
 
 
 def _host_in(url: str, hosts) -> bool:
@@ -414,7 +424,7 @@ def deno_path() -> str:
     local = os.path.join(app_dir(), "deno", exe)
     if os.path.exists(local):
         return local
-    return shutil.which("deno") or ""
+    return _which("deno")
 
 
 def js_runtimes() -> dict:
@@ -424,7 +434,7 @@ def js_runtimes() -> dict:
     if d:
         out["deno"] = {"path": d}
     for name in ("node", "bun"):
-        p = shutil.which(name)
+        p = _which(name)
         if p:
             out[name] = {"path": p}
     return out
