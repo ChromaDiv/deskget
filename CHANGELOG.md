@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- ffmpeg is never downloaded without asking. When you pick a quality that needs it, the New download window says so and offers a Download ffmpeg button; Settings, Video has the same button. It now works on a Mac too (no Homebrew needed), and comes from DeskGet's own GitHub release.
+
 ### Fixed
 - DeskGet crashed on every launch on a Mac. It set up its menu-bar icon away from the main thread, which macOS doesn't allow. The icon is now set up on the main thread, and quitting from it no longer stops the window loop early.
 - On a Mac, the browser extension's Download button showed an error, and macOS said "Python.framework is damaged". The browser helper unpacked a copy of Python each time Chrome started it, and macOS blocks files written by programs Chrome starts. The helper is now DeskGet itself under another name, with nothing to unpack.

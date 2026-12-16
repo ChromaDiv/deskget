@@ -301,8 +301,9 @@ class App:
             if item.page_url and "Referer" not in item.headers:
                 item.headers["Referer"] = item.page_url
             if kind == "video":
-                # get_ffmpeg: the chosen quality needs ffmpeg, which DeskGet fetches before it starts.
-                will_have_ff = bool(video.ffmpeg_path()) or (bool(data.get("get_ffmpeg")) and os.name == "nt")
+                # get_ffmpeg: you asked for ffmpeg and it is still downloading; the video waits for it.
+                will_have_ff = bool(video.ffmpeg_path()) or (
+                    bool(data.get("get_ffmpeg")) and self.tools.get("ffmpeg", {}).get("state") in ("downloading", "done"))
                 item.video_format = video.format_selector(
                     str(data.get("quality") or self.settings["video_quality"]), will_have_ff)
                 item.connections = 8
@@ -467,8 +468,9 @@ class App:
     # -- video -----------------------------------------------------------------------------------
     def _run_video(self, item: DownloadItem, job) -> bool:
         self.ensure_js_runtime(item.url)
-        if "+ba" in (item.video_format or "") and not video.ffmpeg_path() and os.name == "nt":
-            self.ensure_tool("ffmpeg")
+        if "+ba" in (item.video_format or "") and not video.ffmpeg_path() \
+                and self.tools.get("ffmpeg", {}).get("state") == "downloading":
+            self.ensure_tool("ffmpeg")   # wait for the ffmpeg you asked for; never fetch it unasked
         return video.run(item, job, proxy=str(self.settings["proxy"] or ""))
 
     def ensure_js_runtime(self, url: str) -> None:
@@ -591,15 +593,15 @@ class App:
             raise ValueError("Unknown tool")
         if self.tools.get(name, {}).get("state") == "downloading":
             return
-        if name == "ffmpeg" and system.sys.platform != "win32":
-            raise ValueError("Install ffmpeg with Homebrew: brew install ffmpeg")
+        if name == "ffmpeg" and not video.ffmpeg_url():
+            raise ValueError("Install ffmpeg with your system's package manager")
         self.tools[name] = {"state": "downloading", "progress": 0.0, "error": ""}
         threading.Thread(target=self._tool_thread, args=(name,), daemon=True).start()
 
     def _tool_thread(self, name: str) -> None:
         folder = os.path.join(self.home, {"ffmpeg": "ffmpeg", "deno": "deno"}.get(name, "yt-dlp"))
         os.makedirs(folder, exist_ok=True)
-        url = {"ffmpeg": video.FFMPEG_WIN_URL, "deno": video.deno_url()}.get(name, video.YTDLP_URL)
+        url = {"ffmpeg": video.ffmpeg_url(), "deno": video.deno_url()}.get(name, video.YTDLP_URL)
         fname = {"ffmpeg": "ffmpeg.zip", "deno": "deno.zip"}.get(name, "yt-dlp.zip.new")
         item = DownloadItem(url=url, folder=folder, filename=fname, connections=8)
         for p in (item.dest_path, item.part_path, item.state_path):
@@ -618,13 +620,22 @@ class App:
             if not ok:
                 raise RuntimeError(item.error or "the download failed")
             if name == "ffmpeg":
+                wanted = ("ffmpeg.exe", "ffprobe.exe") if os.name == "nt" else ("ffmpeg", "ffprobe")
+                got = []
                 with zipfile.ZipFile(item.dest_path) as z:
                     for member in z.namelist():
                         base = os.path.basename(member)
-                        if base in ("ffmpeg.exe", "ffprobe.exe"):
-                            with z.open(member) as src, open(os.path.join(folder, base), "wb") as dst:
+                        if base in wanted:
+                            target = os.path.join(folder, base)
+                            with z.open(member) as src, open(target + ".new", "wb") as dst:
                                 shutil.copyfileobj(src, dst, 1024 * 1024)
+                            if os.name != "nt":
+                                os.chmod(target + ".new", 0o755)
+                            os.replace(target + ".new", target)
+                            got.append(base)
                 os.remove(item.dest_path)
+                if wanted[0] not in got:
+                    raise RuntimeError("the download is not ffmpeg")
             elif name == "deno":
                 exe = "deno.exe" if os.name == "nt" else "deno"
                 with zipfile.ZipFile(item.dest_path) as z:

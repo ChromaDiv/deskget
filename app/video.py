@@ -469,8 +469,18 @@ def cookie_file(cookies: dict, url: str) -> str:
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     return path
-FFMPEG_WIN_URL = ("https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/"
-                  "ffmpeg-master-latest-win64-gpl.zip")
+# ffmpeg is never fetched on its own: DeskGet asks first, then gets it from its own GitHub release.
+FFMPEG_BASE = "https://github.com/ChromaDiv/deskget/releases/download/ffmpeg/"
+
+
+def ffmpeg_url() -> str:
+    """The ffmpeg zip for this computer (ffmpeg and ffprobe at its top), or "" where there is none."""
+    import platform
+    if os.name == "nt":
+        return FFMPEG_BASE + "ffmpeg-windows-x64.zip"
+    if sys.platform == "darwin":
+        return FFMPEG_BASE + ("ffmpeg-macos-arm64.zip" if platform.machine() == "arm64" else "ffmpeg-macos-x64.zip")
+    return ""
 
 
 # ---------------------------------------------------------------- worker process

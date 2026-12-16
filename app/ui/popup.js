@@ -80,7 +80,7 @@ async function boot() {
   S.seq = st.seq; S.ev = st.event_seq; S.stats = st.stats || {};
   applyTheme();
   const [kind, id] = location.hash.slice(1).split("=");
-  if (kind === "offer") startOffer(st, id);
+  if (kind === "offer") { startOffer(st, id); connect(); }   // events: hear when ffmpeg is ready
   else startProgress(st, id);
 }
 
@@ -172,19 +172,19 @@ function showProbe(d) {
   paintFree();
 }
 
-/* Video: pick the quality here. One that needs ffmpeg says so; DeskGet fetches ffmpeg on Start. */
+/* Video: pick the quality here. One that needs ffmpeg says so and offers to download it; never unasked. */
 function showQualities(d) {
   const opts = (d.options || []).filter((o) => o.quality);
   if (!opts.length) return;
   const sel = $("#of-quality");
-  sel.innerHTML = opts.map((o) => `<option value="${esc(o.quality)}">${esc(o.label)}${o.size > 0 ? " · ~" + size(o.size) : ""}${o.needs_ffmpeg ? " · needs ffmpeg" : ""}</option>`).join("");
-  const def = (OF.offer && OF.offer.quality) || S.settings.video_quality || "best";
+  sel.innerHTML = opts.map((o) => `<option value="${esc(o.quality)}">${esc(o.label)}${o.size > 0 ? " · ~" + size(o.size) : ""}${o.needs_ffmpeg && !S.env.ffmpeg ? " · needs ffmpeg" : ""}</option>`).join("");
+  const def = sel.dataset.picked || (OF.offer && OF.offer.quality) || S.settings.video_quality || "best";
   const pick = opts.find((o) => o.quality === def)
     || opts.find((o) => o.height && o.height <= 1080) || opts[0];
   sel.value = pick.quality;
   $("#of-q-wrap").hidden = false;
   $("#of-cat-wrap").hidden = true;          // a video is always saved as Video (or Music)
-  sel.onchange = () => { paintQualityNote(); paintFree(); };
+  sel.onchange = () => { sel.dataset.picked = sel.value; paintQualityNote(); paintFree(); };
   paintQualityNote();
 }
 
@@ -196,11 +196,19 @@ function chosenQuality() {
 function paintQualityNote() {
   const o = chosenQuality();
   const note = $("#of-note");
-  if (!o || !o.needs_ffmpeg) { note.hidden = true; return; }
+  if (!o || !o.needs_ffmpeg || S.env.ffmpeg) { note.hidden = true; return; }
   note.hidden = false;
-  note.textContent = String(S.env.platform).startsWith("win")
-    ? `${o.label} comes as separate picture and sound, joined by ffmpeg. DeskGet will get ffmpeg first: about 90 MB, only once.`
-    : `${o.label} needs ffmpeg to join picture and sound. Install it with Homebrew (brew install ffmpeg), or pick 360p.`;
+  if (S.ffmpeg === "downloading") {
+    note.textContent = `Downloading ffmpeg. You can press Start now: ${o.label} begins once it's ready.`;
+    return;
+  }
+  const failed = S.ffmpeg === "error" ? `ffmpeg didn't download (${esc(S.fferr || "no connection")}). ` : "";
+  note.innerHTML = `${failed}${esc(o.label)} needs ffmpeg to join picture and sound. It's a one-time download. ` +
+    `<button type="button" class="btn btn--small" id="of-getff">Download ffmpeg</button>`;
+  $("#of-getff").onclick = () => {
+    S.ffmpeg = "downloading"; paintQualityNote();
+    api("/api/tool", { name: "ffmpeg" }).catch((e) => { S.ffmpeg = "error"; S.fferr = e.message; paintQualityNote(); });
+  };
 }
 
 function paintFree() {
@@ -236,7 +244,7 @@ async function submitOffer(start) {
     const q = chosenQuality();
     body.kind = "video";
     body.quality = q ? q.quality : S.settings.video_quality || "best";
-    if (q && q.needs_ffmpeg) body.get_ffmpeg = true;
+    if (q && q.needs_ffmpeg && S.ffmpeg === "downloading") body.get_ffmpeg = true;   // it waits for the ffmpeg you asked for
   }
   const btn = start === "later" ? $("#of-later") : $("#of-start");
   btn.disabled = true;
@@ -327,7 +335,13 @@ function connect() {
     S.seq = ch.seq; S.ev = ch.event_seq;
     for (const it of ch.items) if (it.id === PG.id) take(it);
     if (ch.removed.includes(PG.id)) closeWin();
-    for (const e of ch.events) if (e.type === "settings") { S.settings = e.settings; applyTheme(); }
+    for (const e of ch.events) {
+      if (e.type === "settings") { S.settings = e.settings; applyTheme(); }
+      if (e.type === "tool" && e.name === "ffmpeg" && OF.data) {
+        S.env = e.env; S.ffmpeg = e.tool.state; S.fferr = e.tool.error;
+        if (OF.data.kind === "video") showQualities(OF.data);   // drop "needs ffmpeg" once it's here
+      }
+    }
   };
   es.onerror = () => { es.close(); setTimeout(connect, 1500); };
 }

@@ -258,8 +258,8 @@
         head.textContent = video.ad ? "An ad is playing. This saves the video, not the ad." : "Download with DeskGet";
         menu.appendChild(head);
         res.probe.options.forEach(function (o) {
-          // On Windows DeskGet fetches ffmpeg itself; elsewhere it has to be installed.
-          var note = o.needs_ffmpeg ? (/win/i.test(navigator.platform) ? "gets ffmpeg first" : "needs ffmpeg") : "";
+          // DeskGet offers to download ffmpeg when you pick one of these; it never fetches it unasked.
+          var note = o.needs_ffmpeg ? "needs ffmpeg" : "";
           menu.appendChild(row(o.label, fmtSize(o.size), note, o.quality, function () { pick(video, o.quality); }));
         });
       });
